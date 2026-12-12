@@ -2140,6 +2140,273 @@ body.pure-mobile .sidebar-left {
   color: var(--ink-soft);
 }
 
+/* ==================== v11 全员各怀鬼胎 + 轻走位快切 + 半屏诈话破防抽屉 ==================== */
+
+.wing-quick-tabs {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(24, 20, 18, 0.82);
+  border: 1px solid rgba(244, 237, 225, 0.24);
+  border-radius: 99px;
+  padding: 2px;
+  pointer-events: auto;
+}
+
+.wing-tab {
+  border: none;
+  background: transparent;
+  color: rgba(244, 237, 225, 0.68);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.wing-tab.active {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.s-chip {
+  cursor: pointer;
+}
+
+.s-chip:active {
+  transform: scale(0.95);
+}
+
+.s-chip.witness-cleared {
+  border-color: rgba(116, 198, 157, 0.65);
+  background: rgba(22, 42, 32, 0.82);
+}
+
+.s-chip.prime-suspect {
+  border-color: rgba(238, 186, 108, 0.78);
+}
+
+.s-chip-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: rgba(244, 237, 225, 0.14);
+  color: rgba(244, 237, 225, 0.86);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.s-chip-tag.tag-witness {
+  background: rgba(74, 155, 110, 0.35);
+  color: #c7f9cc;
+}
+
+.s-chip-tag.tag-blackmail {
+  background: rgba(217, 155, 67, 0.32);
+  color: #ffe8a3;
+}
+
+.s-chip-tag.tag-cracked {
+  background: var(--crimson);
+  color: #fff;
+}
+
+.whisper-bar {
+  background: rgba(24, 20, 18, 0.88);
+  border: 1px solid rgba(235, 203, 148, 0.36);
+  border-left: 3px solid #d9a05b;
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: #f4e8d1;
+  backdrop-filter: blur(5px);
+  pointer-events: auto;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.interrogate-drawer {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 48;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 12px 12px 11px;
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.85);
+  border: 1.5px solid rgba(40, 32, 24, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.id-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.id-ava {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 15%;
+  border: 2px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.id-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.id-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.id-title-row strong {
+  font-family: var(--serif);
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.id-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1.5px 7px;
+  border-radius: 99px;
+  background: var(--paper-light);
+  border: 1px solid var(--paper-line);
+  color: var(--ink-soft);
+}
+
+.id-tag.crimson {
+  background: var(--crimson);
+  border-color: var(--crimson);
+  color: #fff;
+}
+
+.composure-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.comp-label {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.comp-track {
+  flex: 1;
+  height: 7px;
+  background: rgba(34, 28, 22, 0.14);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.comp-track i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #b83b3b, #d97736);
+  border-radius: 99px;
+  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.comp-val {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--crimson);
+  min-width: 32px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.id-reply-box {
+  background: var(--paper-light);
+  border-left: 3px solid var(--ink);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.46;
+  color: var(--ink);
+  min-height: 44px;
+}
+
+#idBluffInput {
+  font-size: 16px;
+}
+
+#idBluffChips .mutator-pill-btn,
+#shoutQuickChips .mutator-pill-btn {
+  background: var(--paper-light);
+  border: 1px solid rgba(40, 32, 24, 0.3);
+  border-radius: 99px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
+}
+
+#idBluffChips .mutator-pill-btn:active,
+#shoutQuickChips .mutator-pill-btn:active {
+  background: var(--ink);
+  color: var(--paper-light);
+}
+
+.id-foot-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.btn-tea-mini {
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #3a6b4c;
+  background: #eaf5ee;
+  color: #1e462d;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn-arrest-bar {
+  flex: 1;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1.2px solid var(--crimson);
+  background: rgba(155, 44, 44, 0.1);
+  color: var(--crimson);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.btn-arrest-bar.guaranteed {
+  background: var(--crimson);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(168, 42, 42, 0.45);
+}
+
 .hidden {
   display: none !important;
 }

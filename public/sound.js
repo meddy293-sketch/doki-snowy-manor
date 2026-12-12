@@ -82,6 +82,18 @@ class SoundEngine {
     this.tone(1174.66, 0.22, "triangle", 0.14, null, 0.13);
   }
 
+  playClueChime() {
+    this.playLoot();
+  }
+
+  playSabotageAlert() {
+    this.playAlert();
+  }
+
+  playCaughtImpact() {
+    this.playObjection();
+  }
+
   playCardDraw() {
     this.tone(392, 0.08, "sine", 0.1, 587, 0);
     this.tone(659.25, 0.12, "triangle", 0.11, 987.77, 0.06);
