@@ -3,269 +3,209 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>雪夜山庄 · 谁是下毒内鬼</title>
-  <link rel="stylesheet" href="/style.css" />
+  <title>雪夜山庄 · 潜行伪装对抗</title>
+  <link rel="stylesheet" href="./style.css?v=10.2" />
 </head>
 <body class="pure-mobile">
   <div class="app-shell" id="appShell">
     <main class="mobile-stage">
       <div class="phone-frame" id="phoneFrame">
-        <div class="room-fade" id="roomFade"></div>
-
-        <!-- 100% 全屏三翼连通手绘庄园画布 -->
+        <!-- 100% 全屏三翼连通手绘庄园 + 动态声纹/视线/藏身柜渲染 -->
         <canvas id="isoCanvas"></canvas>
 
-        <!-- 左半屏跟手隐形摇杆 -->
+        <!-- 左下跟手双速摇杆（轻推=无声猫步，拉满=疾跑扩散声波圈） -->
         <div class="floating-stick hidden" id="floatingStick">
           <div class="floating-knob" id="floatingKnob"></div>
         </div>
 
-        <!-- 左上角：仅保留 2 行核心信息（位置倒计时 + 真凶毁证警报），3 秒看懂毫不杂乱 -->
-        <div class="hud-top-left" id="hudTopLeft">
-          <div class="hud-chapter-line">
-            <span class="hud-location" id="roomTitle">门厅</span>
-            <span class="hud-sep">·</span>
-            <span class="hud-timer" id="timerText">03:00</span>
-            <span class="hud-bt hidden" id="bulletTimePill">思考暂停</span>
+        <!-- 顶部零文字推理 HUD：状态行 + 4嫌犯视觉特征自动排除条 -->
+        <div class="hud-v10-top" id="hudTop">
+          <div class="hud-v10-bar">
+            <div class="hud-v10-left">
+              <span class="hud-location" id="roomTitle">门厅</span>
+              <span class="hud-sep">·</span>
+              <span class="hud-timer" id="timerText">02:45</span>
+              <span class="hud-sep">·</span>
+              <span class="burn-inline" id="burnInline">
+                毁证
+                <i class="b-pip"></i>
+                <i class="b-pip"></i>
+                <i class="b-pip"></i>
+              </span>
+              <span class="hearts-inline" id="roleBadgeInline">❤️❤️</span>
+            </div>
+
+            <div class="hud-v10-right">
+              <span class="pvp-live-pill hidden" id="pvpLivePill">PvP 2人</span>
+              <button type="button" class="hud-icon-orb sm" id="btnToggleMap" title="三厅平面图">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+                  <line x1="9" y1="3" x2="9" y2="18"></line>
+                  <line x1="15" y1="6" x2="15" y2="21"></line>
+                </svg>
+              </button>
+              <button type="button" class="hud-icon-orb sm" id="btnSoundToggle" title="音效">
+                <svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 9.8V14.2H8.2L13.2 18V6L8.2 9.8H5Z" fill="currentColor"/><path d="M16 9C17.4 10.6 17.4 13.4 16 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </button>
+            </div>
           </div>
 
-          <div class="hud-crisis-row" id="crisisRow">
-            <span class="crisis-label">真凶毁证</span>
-            <span class="burn-pips" id="burnPips">
-              <i class="b-pip"></i>
-              <i class="b-pip"></i>
-              <i class="b-pip"></i>
-            </span>
-            <span class="crisis-sub" id="crisisSubText">满3处脱罪</span>
-          </div>
+          <!-- 零阅读视觉物证比对条：搜到图标自动点亮并划掉无辜者！ -->
+          <div class="suspect-matrix-strip" id="suspectMatrixStrip"></div>
         </div>
 
-        <!-- 右上角：地图速达 + 声音 -->
-        <div class="hud-top-right">
-          <button type="button" class="hud-icon-orb" id="btnToggleMap" title="庄园地图">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
-              <line x1="9" y1="3" x2="9" y2="18"></line>
-              <line x1="15" y1="6" x2="15" y2="21"></line>
-            </svg>
-          </button>
-          <button type="button" class="hud-icon-orb" id="btnSoundToggle" title="音效">
-            <svg width="18" height="18" viewBox="0 0 24 24"><path d="M5 9.8V14.2H8.2L13.2 18V6L8.2 9.8H5Z" fill="currentColor"/><path d="M16 9C17.4 10.6 17.4 13.4 16 15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-
-        <!-- 庄园三厅人物分布与一键走过去 -->
+        <!-- 地图速达小浮窗 -->
         <div class="minimap-popover hidden" id="minimapPopover">
-          <div class="mm-title">庄园三厅 · 点击直接走过去</div>
+          <div class="mm-title">点击厅堂自动潜行过去</div>
           <div class="mm-rooms" id="radarStrip"></div>
         </div>
 
-        <!-- 顶部戏剧事件轻提示 -->
+        <!-- 漫画分镜横切高光演出条（Persona / 弹丸式 1.4s 非阻塞叙事切入！） -->
+        <div class="comic-cutin hidden" id="comicCutIn">
+          <img class="cutin-ava" id="cutInImg" src="/assets/web/portrait_faning.jpg" alt="" />
+          <div class="cutin-texts">
+            <span class="cutin-kicker" id="cutInKicker">真相逼近</span>
+            <strong class="cutin-line" id="cutInLine">物证锁定唯一真凶！</strong>
+          </div>
+        </div>
+
+        <!-- 顶部轻提示层 -->
         <div class="float-layer" id="floatLayer"></div>
 
-        <!-- 右下角：彻底砍掉所有无脑外挂键！仅保留 1 枚案情笔记键 + 1 枚动态主交互大圆键 -->
-        <div class="hud-bottom-right" id="hudBottomRight">
-          <button type="button" class="notebook-pill-btn" id="btnOpenNotebook">
-            <span class="nb-icon">📖</span>
-            <span id="notebookCountText">笔记 0</span>
-          </button>
-
-          <button type="button" class="main-use-orb" id="btnMainAction">
-            <span class="use-verb" id="mainActionVerb">敲钟</span>
-            <small class="use-sub" id="mainActionSub">指认凶手</small>
+        <!-- 左下角：Doki 场上实时嘴炮控场键（边跑边喊引怪/诈出冷汗/栽赃！） -->
+        <div class="hud-bottom-left">
+          <button type="button" class="shout-orb-btn" id="btnToggleShout">
+            <span>💬 喊话控场</span>
           </button>
         </div>
 
-        <!-- 1. 电影感封面（零黑话词条，一眼明白玩法定位） -->
+        <!-- 右下角：主动作大圆键 + 副战术键（衣柜躲藏 / 道具 / 内鬼伪装AI步态） -->
+        <div class="hud-bottom-right" id="hudBottomRight">
+          <div class="sub-actions-col">
+            <button type="button" class="notebook-pill-btn hidden" id="btnGadgetAction"></button>
+            <button type="button" class="notebook-pill-btn hidden" id="btnSubAction"></button>
+          </div>
+
+          <button type="button" class="main-use-orb" id="btnMainAction">
+            <span class="use-verb" id="mainActionVerb">猫步</span>
+            <small class="use-sub" id="mainActionSub">搜物证抓凶</small>
+          </button>
+        </div>
+
+        <!-- 非阻塞底部极简嘴炮抽屉（台词即战场控制技能！） -->
+        <div class="shout-drawer hidden" id="shoutDrawer">
+          <div class="shout-chips-row" id="shoutQuickChips"></div>
+          <div class="paper-input-row">
+            <button type="button" class="btn-mic" id="btnShoutVoice">语音</button>
+            <input type="text" id="shoutInput" placeholder="喊一句引开守卫、诈出真凶冷汗或栽赃…" />
+            <button type="button" class="btn-ink" id="btnShoutSend">喊出</button>
+            <button type="button" class="ps-close" id="btnCloseShout">✕</button>
+          </div>
+        </div>
+
+        <!-- 1. 封面：单人双阵营（演神探 / 演内鬼）+ 好友同房实时对抗 PvP -->
         <div class="splash-overlay" id="splashOverlay">
           <img class="splash-video" id="splashVideo" src="/assets/web/manor_exterior.jpg" alt="雪夜山庄" />
           <div class="splash-shade"></div>
 
           <div class="splash-body">
-            <p class="splash-eyebrow">3 分钟猫鼠潜行 · 自由话术抓内鬼</p>
+            <p class="splash-eyebrow">猫鼠身法潜行 · 伪装混入对抗</p>
             <h1 class="splash-title">雪夜山庄</h1>
             <div class="splash-rule"></div>
 
             <p class="splash-mode-note">
-              庄主晚宴前中毒昏迷。<br />
-              管家、大小姐、周医生三人中藏着 <strong>1 名下毒真凶</strong>，正趁乱销毁现场铁证。
+              0 文字阅读负担 · 搜 <strong>2 枚视觉物证</strong> 锁定真凶一击飞扑<br />
+              或化身<strong>伪装内鬼</strong>混入 AI 设夹毁证！
             </p>
 
-            <button type="button" class="btn-parchment-main" id="btnStartParty">开始破案</button>
+            <div class="splash-dual-btns">
+              <button type="button" class="btn-parchment-main" id="btnSoloDetective">演神探 · 抓真凶</button>
+              <button type="button" class="btn-killer-outline" id="btnSoloKiller">演内鬼 · 伪装毁证</button>
+            </div>
+
+            <button type="button" class="btn-pvp-banner" id="btnOpenPvpModal">
+              ⚔️ 好友同房 1v1 / 多人伪装对抗 PvP
+            </button>
 
             <div class="splash-links-row">
-              <button type="button" class="btn-text-link" id="btnSplashJoinMp">多人同局 (#8888)</button>
-              <span class="link-dot">·</span>
               <button type="button" class="btn-text-link" id="btnOpenLlmConfig">AI 模型设置</button>
             </div>
           </div>
         </div>
 
-        <!-- 2. 开局 3 秒白话案情卡（替代晦涩的抽卡弹窗） -->
-        <div class="overlay-modal hidden" id="briefingModal">
-          <div class="paper-modal">
-            <p class="pm-kicker">案情简报 · 扮演二少爷法宁</p>
-            <h3>3 分钟内揪出下毒真凶</h3>
-
-            <div class="briefing-steps">
-              <div class="bf-item">
-                <strong>① 潜行搜家具</strong>
-                <span>避开嫌犯扇形视线搜查 6 处物件（当面硬翻私密物会被追捕；可开口编借口把人支去隔壁！）。</span>
-              </div>
-              <div class="bf-item">
-                <strong>② 自由开口套话</strong>
-                <span>找管家、大小姐、周医生对质不在场证明，或找<strong>女仆克拉拉</strong>打听她刚撞见的真凶动向。</span>
-              </div>
-              <div class="bf-item">
-                <strong>③ 抓现行或敲钟</strong>
-                <span>真凶会偷偷去家具前弯腰毁证（撞见可直接<strong>抓现行</strong>！）；看准凶手后随时点右下角<strong>敲钟指认</strong>。</span>
-              </div>
+        <!-- 2. 三格手绘漫画分镜开场（0 说明书长文，看图 2 秒秒懂！） -->
+        <div class="overlay-modal hidden" id="comicIntroModal">
+          <div class="paper-modal comic-modal">
+            <p class="pm-kicker" id="comicRoleKicker">本局身份 · 潜行神探法宁</p>
+            <div class="comic-strip-frame">
+              <img src="/assets/web/comic_intro.jpg" alt="开场漫画分镜" />
             </div>
-
-            <button type="button" class="btn-parchment-main full" id="btnEnterManor">推门入场</button>
+            <div class="comic-captions-grid" id="comicCaptionsGrid">
+              <div><strong>① 庄主中毒</strong><span>真凶混在4名嫌犯中</span></div>
+              <div><strong>② 摸2枚物证</strong><span>自动划掉无辜者锁真凶</span></div>
+              <div><strong>③ 飞扑必杀</strong><span>轻推猫步/躲屏风/扑真凶</span></div>
+            </div>
+            <button type="button" class="btn-parchment-main full" id="btnEnterFromComic">破门开战</button>
           </div>
         </div>
 
-        <!-- 3. 搜出线索时的干净证物纸卡 -->
-        <div class="overlay-modal hidden" id="clueResultModal">
+        <!-- 3. 好友同房实时非对称 PvP 对战大厅弹窗 -->
+        <div class="overlay-modal hidden" id="pvpLobbyModal">
           <div class="paper-modal">
-            <p class="pm-kicker" id="crKicker">门厅 · 搜获线索</p>
-            <h3 id="crTitle">毒茶杯旁的怀表刮痕</h3>
-            <p class="cr-detail" id="crDetail"></p>
-            <div class="pm-notes" id="crNoteBox"></div>
-            <button type="button" class="btn-parchment-main full" id="btnCloseClueResult">记入笔记继续调查</button>
-          </div>
-        </div>
-
-        <!-- 4. 案情笔记本（随时核对三嫌犯特征、已搜物证与口供矛盾） -->
-        <div class="overlay-modal hidden" id="notebookModal">
-          <div class="paper-modal wide">
             <div class="ps-head">
               <div>
-                <p class="pm-kicker" style="margin:0">随身推理手账</p>
-                <h3 style="margin:2px 0 0">案情笔记与嫌犯特征</h3>
+                <p class="pm-kicker crimson" style="margin:0">真人非对称潜行博弈</p>
+                <h3 style="margin:2px 0 0">好友同房 PvP 对战</h3>
               </div>
-              <button type="button" class="ps-close" id="btnCloseNotebook">✕</button>
+              <button type="button" class="ps-close" id="btnClosePvpModal">✕</button>
             </div>
-
-            <div class="suspect-cheat-strip">
-              <div><strong>管家</strong>：黄铜怀表 · 雪茄烟味 · 酒窖账</div>
-              <div><strong>大小姐</strong>：玫瑰香水 · 丝绒手套 · 巴黎赌债</div>
-              <div><strong>周医生</strong>：牛皮医箱 · 蓝黑墨渍 · 镇静药剂</div>
-            </div>
-
-            <div class="nb-section-title">已收集的物证与口供记录：</div>
-            <div class="nb-list" id="notebookList"></div>
-
-            <div class="ps-actions">
-              <button type="button" class="btn-paper-action" id="btnKeepExploring">继续调查</button>
-              <button type="button" class="btn-paper-action solid crimson-solid" id="btnRingBellFromNb">敲钟指认凶手</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5. 角色视觉小说盘问 / 忽悠飙戏抽屉 -->
-        <div class="overlay-avg hidden" id="avgOverlay">
-          <div class="avg-backdrop" id="avgBackdropClose"></div>
-
-          <div class="avg-portrait-wrap" id="avgPortraitWrap">
-            <img id="avgPortraitImg" src="/assets/web/sprite_butler.png" alt="立绘" />
-          </div>
-
-          <div class="vn-box">
-            <div class="vn-header">
-              <div class="vn-speaker">
-                <strong id="avgNpcName">管家</strong>
-                <span class="vn-alert" id="avgTraitTag">戴黄铜怀表 · 管门厅</span>
-              </div>
-              <button type="button" class="ps-close" id="btnCloseAvg">✕</button>
-            </div>
-
-            <div class="avg-chat-history" id="avgChatHistory"></div>
-
-            <!-- 3 个清晰直白的话术方向（也可完全自由打字即兴发挥！） -->
-            <div class="vn-choices" id="avgTacticalPills"></div>
-
+            <p class="cr-detail" style="margin:4px 0 6px">
+              和朋友输入相同 4 位房号即刻同屏开战：<br />
+              • <strong>内鬼玩家</strong>秘密顶替 4 名角色之一（外观与 AI 完全一致，可开伪装步态、埋捕兽夹、烧毁3处物证）<br />
+              • <strong>神探玩家</strong>搜物证排除了谁、观察谁走位不像 AI，贴近一击<strong>飞扑抓获</strong>！
+            </p>
             <div class="paper-input-row">
-              <button type="button" class="btn-mic" id="btnAvgVoice">语音</button>
-              <input type="text" id="avgInput" placeholder="自由打字套话、诈TA或编理由把TA支走…" />
-              <button type="button" class="btn-ink" id="btnAvgSend">开口</button>
+              <input type="text" id="pvpRoomCodeInput" value="8888" maxlength="8" placeholder="输入4位房号 (如 8888)" />
             </div>
-          </div>
-        </div>
-
-        <!-- 6. 视线内硬翻私密家具被追上时的 10 秒急智圆谎 -->
-        <div class="overlay-modal hidden" id="qteModal">
-          <div class="paper-modal">
-            <p class="pm-kicker crimson">偷翻被抓现行 · <span id="qteTimerNum">10</span>秒限时圆谎</p>
-            <h3 id="qteTitle">被管家当场按住了手！</h3>
-            <div class="qte-video-box">
-              <img id="qteVideoEl" src="/assets/web/cg_caught_crisis.jpg" alt="被抓包" />
-            </div>
-            <div class="vn-choices" id="qteChips"></div>
-            <div class="paper-input-row">
-              <input type="text" id="qteInput" placeholder="赶紧编个借口糊弄过去…" />
-              <button type="button" class="btn-ink" id="btnQteSend">辩解</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 7. 敲钟开庭：比对三人辩词 + 一锤定音指认凶手 -->
-        <div class="overlay-modal hidden" id="tribunalModal">
-          <div class="paper-modal wide">
-            <div class="ps-head">
-              <div>
-                <p class="pm-kicker crimson" style="margin:0">全员召集 · 终局指认</p>
-                <h3 style="margin:2px 0 0">谁是今晚下毒的真凶？</h3>
+            <div class="pvp-role-picks">
+              <button type="button" class="btn-paper-action solid" id="btnJoinPvpAuto">自动分配对立阵营</button>
+              <div class="ps-actions" style="margin-top:6px">
+                <button type="button" class="btn-paper-action" id="btnJoinPvpDetective">我演神探</button>
+                <button type="button" class="btn-paper-action crimson-solid" id="btnJoinPvpKiller">我演伪装内鬼</button>
               </div>
-              <button type="button" class="ps-close" id="btnCancelTribunal">再查查</button>
             </div>
-
-            <div class="tribunal-suspects" id="tribunalSuspects"></div>
-
-            <div class="tribunal-clues-bar" id="tribunalCluesBar"></div>
-
-            <div class="paper-input-row" style="margin-top:8px">
-              <input type="text" id="accuseReasonInput" placeholder="可选：输入指认铁证或当庭质问台词…" />
-            </div>
-
-            <button type="button" class="btn-parchment-main full crimson-btn" id="btnConfirmAccuse" style="margin-top:10px">
-              一锤定音 · 指认TA是真凶
-            </button>
           </div>
         </div>
 
-        <!-- 8. 真相揭晓与侦探评级结算 -->
+        <!-- 4. 终局漫画分镜揭晓与阵营互换再战 -->
         <div class="overlay-modal hidden" id="endingModal">
-          <div class="paper-modal wide">
-            <div class="ending-video-box">
-              <img id="endingVideoEl" src="/assets/web/manor_exterior.jpg" alt="真相落定" />
+          <div class="paper-modal">
+            <div class="comic-strip-frame small">
+              <img id="endingVideoEl" src="/assets/web/comic_intro.jpg" alt="终局分镜" />
             </div>
-            <p class="pm-kicker" id="endingRankTag">S · 雪夜神探</p>
-            <h2 class="ending-title" id="endingTitle">真凶伏法</h2>
+            <p class="pm-kicker" id="endingRankTag">胜负已分</p>
+            <h2 class="ending-title" id="endingTitle">人赃俱获！</h2>
             <p class="ending-desc" id="endingDialogue"></p>
-
             <div class="pm-notes" id="endingTruthBox"></div>
-
-            <button type="button" class="btn-parchment-main full" id="btnPlayAgain">洗牌新真凶 · 再来一局</button>
+            <div class="ps-actions">
+              <button type="button" class="btn-paper-action" id="btnBackSplash">返回封面</button>
+              <button type="button" class="btn-paper-action solid crimson-solid" id="btnPlayAgain">互换身份再来一局</button>
+            </div>
           </div>
         </div>
 
-        <!-- 9. 可选真大模型 Gemini API Key 配置弹窗 -->
+        <!-- 5. 可选 Gemini API Key 配置 -->
         <div class="overlay-modal hidden" id="llmConfigModal">
           <div class="paper-modal">
             <div class="ps-head">
               <div>
-                <p class="pm-kicker" style="margin:0">AI 角色大脑引擎</p>
-                <h3 style="margin:2px 0 0">切换真大模型实时飙戏</h3>
+                <p class="pm-kicker" style="margin:0">AI 嘴炮裁判引擎</p>
+                <h3 style="margin:2px 0 0">Gemini 2.5 Flash 配置</h3>
               </div>
               <button type="button" class="ps-close" id="btnCloseLlmConfig">✕</button>
             </div>
-            <p class="cr-detail" style="margin:8px 0 10px">
-              默认已启用<strong>内置多维悬疑语义大脑</strong>（零配置即玩）。若填入 Google <code>GEMINI_API_KEY</code>，所有 NPC 对话与终局当庭对质将实时调用 <strong>Gemini 2.5 Flash</strong> 自由即兴演出。
-            </p>
-            <div class="paper-input-row">
-              <input type="password" id="llmKeyInput" placeholder="粘贴 AIza... Gemini API Key（仅存本地）" />
+            <div class="paper-input-row" style="margin-top:8px">
+              <input type="password" id="llmKeyInput" placeholder="可选：粘贴 AIza... Gemini Key" />
               <button type="button" class="btn-ink" id="btnSaveLlmKey">保存</button>
             </div>
             <div class="llm-status-note" id="llmStatusNote"></div>
@@ -275,6 +215,6 @@
     </main>
   </div>
 
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="./app.js?v=10.2"></script>
 </body>
 </html>

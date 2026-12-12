@@ -839,7 +839,7 @@ body.pure-mobile .sidebar-left {
   align-items: center;
   justify-content: center;
   padding: 18px;
-  z-index: 40;
+  z-index: 68;
 }
 
 .paper-modal {
@@ -1762,6 +1762,382 @@ body.pure-mobile .sidebar-left {
   font-size: 12px;
   color: var(--ink-soft);
   margin-top: 8px;
+}
+
+/* ==================== v10 动作化无字物证 + 漫画分镜 + 非对称 PvP 样式 ==================== */
+.hud-v10-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 14;
+  padding: 10px 11px 14px;
+  background: linear-gradient(180deg, rgba(14, 12, 10, 0.88) 0%, rgba(14, 12, 10, 0.45) 74%, transparent 100%);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hud-v10-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.hud-v10-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.burn-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--ivory-muted);
+}
+
+.hearts-inline {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(24, 20, 18, 0.75);
+  border: 1px solid rgba(244, 237, 225, 0.22);
+  color: var(--ivory);
+}
+
+.hud-v10-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.hud-icon-orb.sm {
+  width: 34px;
+  height: 34px;
+}
+
+.pvp-live-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--crimson);
+  color: #fff8f0;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pvp-role-picks #btnJoinPvpAuto {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+}
+
+/* 4嫌犯零阅读视觉物证自动排除矩阵 */
+.suspect-matrix-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  pointer-events: auto;
+}
+
+.s-chip {
+  background: rgba(24, 20, 18, 0.82);
+  border: 1px solid rgba(244, 237, 225, 0.22);
+  border-radius: 8px;
+  padding: 4px 4px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  backdrop-filter: blur(4px);
+  transition: opacity 0.25s, border-color 0.25s, transform 0.2s;
+  position: relative;
+}
+
+.s-chip-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.s-chip img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 15%;
+  border: 1px solid rgba(244, 237, 225, 0.5);
+}
+
+.s-chip-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ivory);
+  white-space: nowrap;
+}
+
+.s-chip-traits {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.t-icon {
+  padding: 2px 3.5px;
+  border-radius: 4px;
+  background: rgba(244, 237, 225, 0.14);
+  opacity: 0.82;
+  transition: opacity 0.2s, background 0.2s, transform 0.2s;
+}
+
+.t-icon.matched {
+  opacity: 1;
+  background: rgba(236, 226, 208, 0.95);
+  box-shadow: 0 0 8px rgba(244, 214, 146, 0.55);
+  transform: scale(1.12);
+}
+
+.s-chip.eliminated {
+  opacity: 0.3;
+  filter: grayscale(0.85);
+}
+
+.s-chip.eliminated .s-chip-name {
+  text-decoration: line-through;
+}
+
+.s-chip.locked {
+  border: 1.8px solid #e05252;
+  background: rgba(120, 28, 28, 0.86);
+  box-shadow: 0 0 14px rgba(224, 82, 82, 0.45);
+}
+
+/* 漫画分镜高光横切条 */
+.comic-cutin {
+  position: absolute;
+  top: 108px;
+  left: -8px;
+  right: -8px;
+  z-index: 82;
+  pointer-events: none;
+  background: var(--ink);
+  border-top: 2.5px solid var(--paper);
+  border-bottom: 2.5px solid var(--crimson);
+  padding: 8px 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transform: rotate(-1.8deg);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
+  animation: cutInSlide 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cutin-ava {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: cover;
+  object-position: center 15%;
+  border: 2px solid var(--paper);
+  flex-shrink: 0;
+}
+
+.cutin-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cutin-kicker {
+  font-size: 10.5px;
+  letter-spacing: 2px;
+  color: #e5989b;
+  font-weight: 800;
+}
+
+.cutin-line {
+  font-family: var(--serif);
+  font-size: 17px;
+  color: var(--paper-light);
+  letter-spacing: 1px;
+}
+
+@keyframes cutInSlide {
+  0% { opacity: 0; transform: translateX(-40px) rotate(-1.8deg); }
+  14% { opacity: 1; transform: translateX(0) rotate(-1.8deg); }
+  82% { opacity: 1; transform: translateX(0) rotate(-1.8deg); }
+  100% { opacity: 0; transform: translateX(35px) rotate(-1.8deg); }
+}
+
+/* 左下嘴炮键与非阻塞嘴炮抽屉 */
+.hud-bottom-left {
+  position: absolute;
+  left: 14px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  z-index: 12;
+}
+
+.shout-orb-btn {
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 22px;
+  background: rgba(24, 20, 18, 0.86);
+  border: 1.2px solid rgba(244, 237, 225, 0.34);
+  backdrop-filter: blur(6px);
+  color: var(--ivory);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.sub-actions-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+}
+
+.notebook-pill-btn.active-disguise {
+  background: var(--sage);
+  border-color: #b7e4c7;
+  color: #fff;
+}
+
+.shout-drawer {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(114px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 10px 11px;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shout-chips-row {
+  display: flex;
+  overflow-x: auto;
+  gap: 6px;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+}
+
+.shout-chips-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* 封面双阵营与 PvP 横幅按钮 */
+.splash-dual-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  width: 100%;
+  max-width: 340px;
+}
+
+.splash-dual-btns .btn-parchment-main {
+  min-width: 0;
+  padding: 12px 10px;
+  font-size: 14.5px;
+}
+
+.btn-killer-outline {
+  min-height: 50px;
+  padding: 12px 10px;
+  background: rgba(155, 44, 44, 0.26);
+  border: 1.5px solid #d46a6a;
+  border-radius: 8px;
+  color: #fff5f5;
+  font-family: var(--serif);
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.btn-pvp-banner {
+  width: 100%;
+  max-width: 340px;
+  min-height: 46px;
+  background: rgba(244, 237, 225, 0.12);
+  border: 1px solid rgba(244, 237, 225, 0.36);
+  border-radius: 8px;
+  color: var(--ivory);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+/* 三格漫画分镜卡片 */
+.comic-modal {
+  padding: 14px 13px;
+}
+
+.comic-strip-frame {
+  width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+.comic-strip-frame.small {
+  max-height: 135px;
+}
+
+.comic-strip-frame img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.comic-captions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.comic-captions-grid div {
+  background: var(--paper-light);
+  border-top: 2.5px solid var(--ink);
+  padding: 6px 6px 7px;
+  border-radius: 0 0 5px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.comic-captions-grid strong {
+  font-family: var(--serif);
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.comic-captions-grid span {
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--ink-soft);
 }
 
 .hidden {
