@@ -1,5 +1,5 @@
-import { SFX } from "/sound.js";
-import { iconSvg } from "/icons.js";
+import { SFX } from "./sound.js";
+import { iconSvg } from "./icons.js";
 
 const canvas = document.getElementById("isoCanvas");
 const ctx = canvas.getContext("2d");

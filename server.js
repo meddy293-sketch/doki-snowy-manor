@@ -1087,6 +1087,8 @@ export async function handleHttpRequest(req, res) {
   serveStaticFile(req, res, fullPath);
 }
 
+export default handleHttpRequest;
+
 if (!process.env.VERCEL) {
   const server = http.createServer(handleHttpRequest);
   server.on("error", (err) => {
