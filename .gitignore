@@ -1,0 +1,7 @@
+node_modules
+scripts
+public/assets/videos
+public/assets/images
+public/data
+.DS_Store
+.vercel
