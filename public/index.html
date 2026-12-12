@@ -3,237 +3,335 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>雪夜山庄 · 全员鬼胎与诈话破防</title>
-  <link rel="stylesheet" href="./style.css?v=11.1" />
+  <title>雪夜山庄 · DokiWorld AI 分幕剧本杀</title>
+  <link rel="stylesheet" href="./style.css?v=12.1" />
 </head>
 <body class="pure-mobile">
   <div class="app-shell" id="appShell">
     <main class="mobile-stage">
       <div class="phone-frame" id="phoneFrame">
-        <!-- 100% 全屏三翼连通手绘庄园（轻点地面/人物即可自动快走，也可拖动摇杆） -->
+        <!-- 俯视角庄园仅作为轻松串门社交舞台（无任何追逐/躲藏/血条操作！） -->
         <canvas id="isoCanvas"></canvas>
 
-        <!-- 可选跟手摇杆（轻点直接自动寻路，长按拖动出摇杆，彻底告别搓屏疲劳） -->
+        <!-- 轻拖可选摇杆（平时直接点人物/房间/现场即可走过去串门） -->
         <div class="floating-stick hidden" id="floatingStick">
           <div class="floating-knob" id="floatingKnob"></div>
         </div>
 
-        <!-- 顶部推理 HUD：三厅一键快走标签 + 状态行 + 4嫌犯状态矩阵 + 1行暗线提示条 -->
+        <!-- 顶部 Doki 剧本杀 HUD：幕次 + 三厅切换 + 剧本线索册 + 拆书任务达成率条 + 在场角色条 -->
         <div class="hud-v10-top" id="hudTop">
           <div class="hud-v10-bar">
             <div class="hud-v10-left">
+              <span class="act-pill" id="actBadge">第一幕 · 初探</span>
               <div class="wing-quick-tabs" id="wingQuickTabs">
                 <button type="button" class="wing-tab" data-room="study">书房</button>
                 <button type="button" class="wing-tab active" data-room="foyer">门厅</button>
                 <button type="button" class="wing-tab" data-room="dining">餐厅</button>
               </div>
-              <span class="hud-timer" id="timerText">03:00</span>
-              <span class="burn-inline" id="burnInline" title="真凶烧满3处铁证即脱罪">
-                毁证
-                <i class="b-pip"></i>
-                <i class="b-pip"></i>
-                <i class="b-pip"></i>
-              </span>
-              <span class="hearts-inline" id="roleBadgeInline">❤️❤️</span>
             </div>
 
             <div class="hud-v10-right">
-              <span class="pvp-live-pill hidden" id="pvpLivePill">#8888·2人</span>
+              <span class="pvp-live-pill hidden" id="roomLivePill">#8888</span>
+              <button type="button" class="dossier-top-btn" id="btnOpenDossier">📖 剧本/线索</button>
               <button type="button" class="hud-icon-orb sm" id="btnSoundToggle" title="音效">
                 <svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 9.8V14.2H8.2L13.2 18V6L8.2 9.8H5Z" fill="currentColor"/><path d="M16 9C17.4 10.6 17.4 13.4 16 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
               </button>
             </div>
           </div>
 
-          <!-- 4嫌犯推理条（点击任意头像卡片直接快步走去找他盘问！） -->
-          <div class="suspect-matrix-strip" id="suspectMatrixStrip"></div>
+          <!-- Doki 拆书 Agent 任务与实时达成率卡片 -->
+          <div class="doki-task-hud" id="dokiTaskHud">
+            <div class="dth-main" id="btnTaskDetailTap">
+              <div class="dth-top-row">
+                <span class="dth-kicker" id="taskHudTitle">拆书任务 · 第一幕</span>
+                <span class="dth-prob-num" id="taskProbText">达成率 38%</span>
+              </div>
+              <p class="dth-desc" id="taskHudDesc">正在读取拆书 Agent 分配的角色秘密任务…</p>
+              <div class="dth-bar-track">
+                <i id="taskProbFill" style="width: 38%"></i>
+              </div>
+            </div>
+            <button type="button" class="btn-settle-act" id="btnSettleAct">AI 判定<br />推进 ▸</button>
+          </div>
 
-          <!-- 搜出的动机暗线 / 抓到的私活把柄（单行提词器，方便玩家自由输入一针见血的诈话！） -->
-          <div class="whisper-bar hidden" id="whisperBar"></div>
+          <!-- 庄园其余 4 位角色位置速览（点击直接串门找他私聊飙戏！） -->
+          <div class="suspect-matrix-strip" id="castStrip"></div>
         </div>
 
-        <!-- 漫画分镜横切高光演出条（1.45s 非阻塞切入） -->
+        <!-- 剧情推进横切提示条 -->
         <div class="comic-cutin hidden" id="comicCutIn">
           <img class="cutin-ava" id="cutInImg" src="/assets/web/portrait_faning.jpg" alt="" />
           <div class="cutin-texts">
-            <span class="cutin-kicker" id="cutInKicker">心理交锋</span>
-            <strong class="cutin-line" id="cutInLine">一针见血 · 心理防线动摇！</strong>
+            <span class="cutin-kicker" id="cutInKicker">Doki 剧情演化</span>
+            <strong class="cutin-line" id="cutInLine">任务达成率大幅提升！</strong>
           </div>
         </div>
 
-        <!-- 顶部轻提示层 -->
         <div class="float-layer" id="floatLayer"></div>
 
-        <!-- 左下角：全场公开喝问（试探谁冒冷汗 / 传唤宾客） -->
-        <div class="hud-bottom-left" id="hudBottomLeft">
-          <button type="button" class="shout-orb-btn" id="btnToggleShout">
-            <span>📣 全场喝问</span>
+        <!-- 左下角：打开我的剧本与线索册 / 进入圆桌讨论 -->
+        <div class="hud-bottom-left">
+          <button type="button" class="shout-orb-btn" id="btnQuickClues">
+            <span id="quickCluesLabel">🗂️ 线索册 (0)</span>
           </button>
         </div>
 
-        <!-- 右下角：主交互大圆键（抓把柄 / 当面诈话 / 搜查 / 破防缉拿）+ 副战术键 -->
-        <div class="hud-bottom-right" id="hudBottomRight">
-          <div class="sub-actions-col">
-            <button type="button" class="notebook-pill-btn hidden" id="btnGadgetAction"></button>
-            <button type="button" class="notebook-pill-btn hidden" id="btnSubAction"></button>
-          </div>
-
+        <!-- 右下角：极简串门/搜证按钮 -->
+        <div class="hud-bottom-right">
           <button type="button" class="main-use-orb" id="btnMainAction">
-            <span class="use-verb" id="mainActionVerb">寻访</span>
-            <small class="use-sub" id="mainActionSub">轻点即走</small>
+            <span class="use-verb" id="mainActionVerb">串门</span>
+            <small class="use-sub" id="mainActionSub">点人私聊/搜证</small>
           </button>
         </div>
 
-        <!-- 核心重头戏：Doki 半屏微表情当面诈话抽屉（击穿心理防线露出马脚！） -->
-        <div class="interrogate-drawer hidden" id="interrogateDrawer">
+        <!-- ==================== 半屏面板 A：1v1 角色私聊飙戏（自然语言推进剧情与任务概率） ==================== -->
+        <div class="interrogate-drawer hidden" id="privateChatSheet">
           <div class="id-head">
-            <img class="id-ava" id="idAvatar" src="/assets/web/portrait_butler.jpg" alt="" />
+            <img class="id-ava" id="pcAvatar" src="/assets/web/portrait_butler.jpg" alt="" />
             <div class="id-meta">
               <div class="id-title-row">
-                <strong id="idName">管家</strong>
-                <span class="id-tag" id="idStatusTag">各怀鬼胎</span>
+                <strong id="pcName">管家</strong>
+                <span class="id-tag" id="pcRoleTitle">老管家莫里斯</span>
               </div>
-              <div class="composure-wrap">
-                <span class="comp-label">心理防线</span>
-                <div class="comp-track"><i id="idComposureFill" style="width: 100%"></i></div>
-                <strong class="comp-val" id="idComposureText">100%</strong>
-              </div>
+              <span class="pc-sub-hint" id="pcSubHint">私密交谈中 · 试探时间线、交换秘密或结盟</span>
             </div>
-            <button type="button" class="ps-close" id="btnCloseInterrogate">✕</button>
+            <button type="button" class="ps-close" id="btnClosePrivateChat">✕</button>
           </div>
 
-          <div class="id-reply-box" id="idReplyBox">
-            （神色微敛）少爷找我何事？今晚庄园人人自危，您可别听信流言。
-          </div>
+          <div class="pc-chat-log" id="pcChatLog"></div>
 
-          <div class="shout-chips-row" id="idBluffChips"></div>
+          <div class="doki-prob-banner hidden" id="pcProbBanner"></div>
+
+          <div class="shout-chips-row" id="pcPromptChips"></div>
 
           <div class="paper-input-row">
-            <button type="button" class="btn-mic" id="btnInterrogateVoice">语音</button>
-            <input type="text" id="idBluffInput" placeholder="输入一句诈话戳他痛处…" />
-            <button type="button" class="btn-ink" id="btnSendBluff">诈他!</button>
-          </div>
-
-          <div class="id-foot-row">
-            <button type="button" class="btn-tea-mini hidden" id="btnUseTeaInSheet">🍵 递问心热茶 (-28%防线)</button>
-            <button type="button" class="btn-arrest-bar" id="btnDirectArrest">⛓️ 直接指认缉拿（抓错扣 1❤️）</button>
+            <button type="button" class="btn-mic" id="btnPcVoice">语音</button>
+            <input type="text" id="pcInput" placeholder="输入自然语言与他私聊（核对时间/套话/结盟/嫁祸）…" />
+            <button type="button" class="btn-ink" id="btnSendPc">发言</button>
           </div>
         </div>
 
-        <!-- 非阻塞全场公开喝问抽屉 -->
-        <div class="shout-drawer hidden" id="shoutDrawer">
-          <div class="shout-chips-row" id="shoutQuickChips"></div>
+        <!-- ==================== 半屏面板 B：现场搜证 & Doki 自然语言自由剧情行为 ==================== -->
+        <div class="interrogate-drawer hidden" id="sceneInspectSheet">
+          <div class="id-head">
+            <div class="id-meta">
+              <div class="id-title-row">
+                <strong id="siSpotName">门厅遗体与银烛台</strong>
+                <span class="id-tag crimson" id="siRoomTag">门厅现场</span>
+              </div>
+              <span class="pc-sub-hint">不仅可提取线索卡，还能输入自然语言动作改写现场或深挖暗格！</span>
+            </div>
+            <button type="button" class="ps-close" id="btnCloseSceneInspect">✕</button>
+          </div>
+
+          <div class="si-clues-box" id="siCluesBox"></div>
+
+          <div class="doki-prob-banner hidden" id="siActionResultBox"></div>
+
+          <div class="shout-chips-row" id="siActionChips"></div>
+
           <div class="paper-input-row">
-            <button type="button" class="btn-mic" id="btnShoutVoice">语音</button>
-            <input type="text" id="shoutInput" placeholder="当众喊出物证词看谁冒冷汗，或传唤众人…" />
-            <button type="button" class="btn-ink" id="btnShoutSend">喝问</button>
-            <button type="button" class="ps-close" id="btnCloseShout">✕</button>
+            <button type="button" class="btn-mic" id="btnSiVoice">语音</button>
+            <input type="text" id="siActionInput" placeholder="输入自然语言现场行为（如：化验杯底/翻夹层/抹去痕迹）…" />
+            <button type="button" class="btn-ink" id="btnSendSiAction">行动</button>
           </div>
         </div>
 
-        <!-- 1. 封面：全员鬼胎 + Doki 诈话破防 + 真人同房伪装 PvP -->
+        <!-- ==================== 全屏剧场：终幕 · 五人圆桌公聊对峙与投票锁凶 ==================== -->
+        <div class="roundtable-overlay hidden" id="roundtableOverlay">
+          <div class="rt-shell">
+            <div class="rt-header">
+              <div>
+                <span class="pm-kicker crimson">终幕 · 全员公聊盘凶与表决</span>
+                <h3>雪夜山庄圆桌对峙</h3>
+              </div>
+              <button type="button" class="btn-rt-dossier" id="btnRtOpenDossier">📖 查剧本/线索</button>
+            </div>
+
+            <div class="rt-cast-ring" id="rtCastRing"></div>
+
+            <div class="rt-chat-feed" id="rtChatFeed"></div>
+
+            <!-- 圆桌发言与出示证物栏 -->
+            <div class="rt-controls" id="rtSpeakBox">
+              <div class="rt-clue-bar">
+                <label for="rtClueSelect">出示证物：</label>
+                <select id="rtClueSelect">
+                  <option value="">（不出示证物，纯逻辑发言）</option>
+                </select>
+              </div>
+              <div class="paper-input-row">
+                <input type="text" id="rtInput" placeholder="在圆桌上指出时间线矛盾、出示铁证或替自己辩护…" />
+                <button type="button" class="btn-ink" id="btnSendRt">公聊发言</button>
+              </div>
+              <button type="button" class="btn-parchment-main full crimson-cta" id="btnOpenVotePanel">
+                🗳️ 发言完毕 · 进入全员指认投票
+              </button>
+            </div>
+
+            <!-- 圆桌终局投票选择区 -->
+            <div class="rt-vote-panel hidden" id="rtVotePanel">
+              <p class="rt-vote-title">请投出你认定杀害老庄主的【真凶】一票：</p>
+              <div class="rt-vote-grid" id="rtVoteGrid"></div>
+              <button type="button" class="btn-text-link dark" id="btnCancelVotePanel">返回继续公聊发言</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 1. 封面：五角色选本入局 + 好友同桌多人剧本杀 ==================== -->
         <div class="splash-overlay" id="splashOverlay">
           <img class="splash-video" id="splashVideo" src="/assets/web/manor_exterior.jpg" alt="雪夜山庄" />
           <div class="splash-shade"></div>
 
           <div class="splash-body">
-            <p class="splash-eyebrow">全员各怀鬼胎 · Doki 诈话破防派对</p>
+            <p class="splash-eyebrow">DokiWorld AI 分幕剧本杀 · 第十三响钟声</p>
             <h1 class="splash-title">雪夜山庄</h1>
             <div class="splash-rule"></div>
 
             <p class="splash-mode-note">
-              无辜者也在偷干私活！<strong>抓现行撬开口供</strong> + <strong>自然语言诈话</strong><br />
-              击穿真凶心理防线，或化身<strong>伪装内鬼</strong>混水摸鱼毁证！
+              扮演各有隐情的庄园人物 · 领 <strong>拆书 Agent 秘密任务</strong><br />
+              用<strong>自然语言私聊与现场行为</strong>推进剧本，圆桌对峙投出真凶
             </p>
 
-            <div class="splash-dual-btns">
-              <button type="button" class="btn-parchment-main" id="btnSoloDetective">演神探 · 诈出真凶</button>
-              <button type="button" class="btn-killer-outline" id="btnSoloKiller">演内鬼 · 混水毁证</button>
+            <div class="role-pick-strip" id="splashRolePicker">
+              <button type="button" class="role-pick-chip active" data-role="random">🎲 随机抽角</button>
+              <button type="button" class="role-pick-chip" data-role="faning">少爷法宁</button>
+              <button type="button" class="role-pick-chip" data-role="miss_irene">大小姐艾琳</button>
+              <button type="button" class="role-pick-chip" data-role="butler">老管家</button>
+              <button type="button" class="role-pick-chip" data-role="dr_zhou">周医生</button>
+              <button type="button" class="role-pick-chip" data-role="clara">女仆克拉拉</button>
             </div>
 
-            <button type="button" class="btn-pvp-banner" id="btnOpenPvpModal">
-              ⚔️ 好友同房 1v1 / 多人伪装对抗 PvP
+            <button type="button" class="btn-parchment-main" id="btnStartSoloScript" style="width:100%;max-width:340px">
+              领取个人剧本 · 入局
+            </button>
+
+            <button type="button" class="btn-pvp-banner" id="btnOpenRoomModal">
+              🎭 好友同桌进本（2~5人各领角色联机）
             </button>
 
             <div class="splash-links-row">
-              <button type="button" class="btn-text-link" id="btnOpenLlmConfig">AI 模型设置</button>
+              <button type="button" class="btn-text-link" id="btnOpenLlmConfig">AI 导演模型设置 (Gemini)</button>
             </div>
           </div>
         </div>
 
-        <!-- 2. 三格手绘漫画分镜开场 -->
-        <div class="overlay-modal hidden" id="comicIntroModal">
-          <div class="paper-modal comic-modal">
-            <p class="pm-kicker" id="comicRoleKicker">本局身份 · 庄园神探法宁</p>
-            <div class="comic-strip-frame">
-              <img src="/assets/web/comic_intro.jpg" alt="开场漫画分镜" />
+        <!-- ==================== 2. 个人秘密剧本册 & 线索册弹窗 ==================== -->
+        <div class="overlay-modal hidden" id="dossierModal">
+          <div class="paper-modal">
+            <div class="ps-head">
+              <div class="dossier-role-head">
+                <img class="id-ava" id="dmAvatar" src="/assets/web/portrait_faning.jpg" alt="" />
+                <div>
+                  <p class="pm-kicker" id="dmAlignmentKicker">你的剧本角色</p>
+                  <h3 style="margin:1px 0 0" id="dmRoleName">留洋少爷 · 法宁</h3>
+                </div>
+              </div>
+              <button type="button" class="ps-close" id="btnCloseDossier">✕</button>
             </div>
-            <div class="comic-captions-grid" id="comicCaptionsGrid">
-              <div><strong>① 全员鬼胎</strong><span>4人都在偷偷干私活</span></div>
-              <div><strong>② 搜证+抓把柄</strong><span>缩圈到2人并拿动机暗线</span></div>
-              <div><strong>③ 诈话破防</strong><span>一句话戳穿死穴当场缉拿</span></div>
+
+            <div class="dossier-tabs">
+              <button type="button" class="d-tab active" data-dtab="script">个人秘密剧本</button>
+              <button type="button" class="d-tab" data-dtab="clues" id="dtabCluesBtn">已获线索 (0)</button>
+              <button type="button" class="d-tab" data-dtab="log">剧情演化志</button>
             </div>
-            <button type="button" class="btn-parchment-main full" id="btnEnterFromComic">推门入局</button>
+
+            <div class="dossier-pane" id="dpScript">
+              <div class="script-section">
+                <strong>【人物背景】</strong>
+                <p id="dmPersona"></p>
+              </div>
+              <div class="script-section">
+                <strong>【你今晚的时间线】</strong>
+                <p id="dmTimeline"></p>
+              </div>
+              <div class="script-section secret">
+                <strong>【绝密隐情（切勿轻易暴露）】</strong>
+                <p id="dmSecret"></p>
+              </div>
+              <div class="script-section task">
+                <strong id="dmTaskTitle">【拆书 Agent 分配任务】</strong>
+                <p id="dmTaskDesc"></p>
+              </div>
+            </div>
+
+            <div class="dossier-pane hidden" id="dpClues">
+              <div class="clues-list" id="dmCluesList"></div>
+            </div>
+
+            <div class="dossier-pane hidden" id="dpLog">
+              <div class="clues-list" id="dmStoryLog"></div>
+            </div>
+
+            <button type="button" class="btn-parchment-main full" id="btnConfirmDossier">合上剧本 · 开始自由探索</button>
           </div>
         </div>
 
-        <!-- 3. 好友同房实时非对称 PvP 对战大厅弹窗 -->
-        <div class="overlay-modal hidden" id="pvpLobbyModal">
+        <!-- ==================== 3. 幕间 AI 裁判判定与下一幕推进弹窗 ==================== -->
+        <div class="overlay-modal hidden" id="actTransitionModal">
+          <div class="paper-modal">
+            <div class="comic-strip-frame small">
+              <img src="/assets/web/comic_intro.jpg" alt="幕间剧情推进" />
+            </div>
+            <span class="pm-stamp" id="atStamp">任务达成 ✓</span>
+            <h3 id="atTitle">第一幕结算 · 剧情推进</h3>
+            <p id="atStory"></p>
+            <div class="pm-notes" id="atNextTaskBox"></div>
+            <button type="button" class="btn-parchment-main full" id="btnContinueNextAct">进入下一幕 ▸</button>
+          </div>
+        </div>
+
+        <!-- ==================== 4. 好友同桌多人剧本杀房间弹窗 ==================== -->
+        <div class="overlay-modal hidden" id="roomLobbyModal">
           <div class="paper-modal">
             <div class="ps-head">
               <div>
-                <p class="pm-kicker crimson" style="margin:0">全员鬼胎 · 真人伪装博弈</p>
-                <h3 style="margin:2px 0 0">好友同房 PvP 对战</h3>
+                <p class="pm-kicker crimson" style="margin:0">多人扮演不同角色同局推理</p>
+                <h3 style="margin:2px 0 0">好友同桌剧本杀</h3>
               </div>
-              <button type="button" class="ps-close" id="btnClosePvpModal">✕</button>
+              <button type="button" class="ps-close" id="btnCloseRoomModal">✕</button>
             </div>
             <p class="cr-detail" style="margin:4px 0 6px">
-              输入相同 4 位房号即刻同屏开战：<br />
-              • <strong>内鬼玩家</strong>混在 3 个同样在干私活的 AI 里（可一键装干私活、偷偷烧毁 3 处铁证）<br />
-              • <strong>神探玩家</strong>抓 AI 私活拿证词、喝问试探冷汗反应，揪出真凶<strong>一举缉拿</strong>！
+              和朋友输入相同 4 位房号进同一本《雪夜山庄》：<br />
+              • 每人分配<strong>不同剧本角色与独立秘密任务</strong>（其余角色由 Doki AI 扮演）<br />
+              • 庄园串门搜证、一人用自然语言篡改现场其他人同步可见，最后在圆桌公聊共同投票！
             </p>
             <div class="paper-input-row">
-              <input type="text" id="pvpRoomCodeInput" value="8888" maxlength="8" placeholder="输入4位房号 (如 8888)" />
+              <input type="text" id="roomCodeInput" value="8888" maxlength="8" placeholder="输入4位房号 (如 8888)" />
             </div>
-            <div class="pvp-role-picks">
-              <button type="button" class="btn-paper-action solid" id="btnJoinPvpAuto">自动分配对立阵营</button>
-              <div class="ps-actions" style="margin-top:6px">
-                <button type="button" class="btn-paper-action" id="btnJoinPvpDetective">我演神探</button>
-                <button type="button" class="btn-paper-action crimson-solid" id="btnJoinPvpKiller">我演伪装内鬼</button>
-              </div>
-            </div>
+            <button type="button" class="btn-paper-action solid crimson-solid" id="btnJoinMultiRoom" style="width:100%;min-height:44px">
+              进入同桌房间 · 抽取未占角色
+            </button>
           </div>
         </div>
 
-        <!-- 4. 终局漫画分镜揭晓与阵营互换再战 -->
+        <!-- ==================== 5. 终局真相复盘与角色专属结局 ==================== -->
         <div class="overlay-modal hidden" id="endingModal">
           <div class="paper-modal">
-            <div class="comic-strip-frame small">
-              <img id="endingVideoEl" src="/assets/web/comic_intro.jpg" alt="终局分镜" />
-            </div>
-            <p class="pm-kicker" id="endingRankTag">水落石出</p>
-            <h2 class="ending-title" id="endingTitle">真凶破防落网！</h2>
-            <p class="ending-desc" id="endingDialogue"></p>
+            <span class="pm-stamp" id="endingRankTag">结案卷宗</span>
+            <h2 class="ending-title" id="endingTitle">真相大白</h2>
+            <p class="ending-desc" id="endingEpilogue"></p>
+            <div class="pm-notes" id="endingVoteBox"></div>
             <div class="pm-notes" id="endingTruthBox"></div>
             <div class="ps-actions">
-              <button type="button" class="btn-paper-action" id="btnBackSplash">返回封面</button>
-              <button type="button" class="btn-paper-action solid crimson-solid" id="btnPlayAgain">互换身份再来一局</button>
+              <button type="button" class="btn-paper-action" id="btnBackSplash">换角色重开</button>
+              <button type="button" class="btn-paper-action solid crimson-solid" id="btnPlayAgain">随机新凶手再来一局</button>
             </div>
           </div>
         </div>
 
-        <!-- 5. 可选 Gemini API Key 配置 -->
+        <!-- ==================== 6. Gemini API Key 配置 ==================== -->
         <div class="overlay-modal hidden" id="llmConfigModal">
           <div class="paper-modal">
             <div class="ps-head">
               <div>
-                <p class="pm-kicker" style="margin:0">Doki 剧本飙戏引擎</p>
+                <p class="pm-kicker" style="margin:0">Doki 拆书与剧情演化大脑</p>
                 <h3 style="margin:2px 0 0">Gemini 2.5 Flash 配置</h3>
               </div>
               <button type="button" class="ps-close" id="btnCloseLlmConfig">✕</button>
             </div>
             <div class="paper-input-row" style="margin-top:8px">
-              <input type="password" id="llmKeyInput" placeholder="可选：粘贴 AIza... Gemini Key 开启自由飙戏" />
+              <input type="password" id="llmKeyInput" placeholder="可选：粘贴 AIza... 开启无限自由剧情生成" />
               <button type="button" class="btn-ink" id="btnSaveLlmKey">保存</button>
             </div>
             <div class="llm-status-note" id="llmStatusNote"></div>
@@ -243,6 +341,6 @@
     </main>
   </div>
 
-  <script type="module" src="./app.js?v=11.1"></script>
+  <script type="module" src="./app.js?v=12.1"></script>
 </body>
 </html>

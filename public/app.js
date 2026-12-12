@@ -5,7 +5,7 @@ const canvas = document.getElementById("isoCanvas");
 const ctx = canvas.getContext("2d");
 const $ = (id) => document.getElementById(id);
 
-// ==================== 三翼连通手绘庄园世界定义 ====================
+// ==================== 三翼连通手绘庄园（纯粹作为多人剧本杀串门私聊与搜证的社交舞台） ====================
 const WORLD_W = 2912;
 const WORLD_H = 1040;
 
@@ -20,97 +20,88 @@ const CORRIDORS = [
   { x: 1880, y: 515, w: 84, h: 185 }
 ];
 
-const WORLD_PROPS = {
-  locked_drawer: { id: "locked_drawer", roomId: "study", name: "红木书桌", wx: 370, wy: 476 },
-  will_draft: { id: "will_draft", roomId: "study", name: "废稿纸篓", wx: 696, wy: 793 },
-  duty_book: { id: "duty_book", roomId: "foyer", name: "值班簿", wx: 1254, wy: 432 },
-  candlestick: { id: "candlestick", roomId: "foyer", name: "银烛台", wx: 1667, wy: 432 },
-  red_wine: { id: "red_wine", roomId: "dining", name: "醒酒器", wx: 2392, wy: 474 },
-  guest_menu: { id: "guest_menu", roomId: "dining", name: "座位卡", wx: 2577, wy: 740 }
+// 6 处核心案发现场勘查点
+const SCENE_SPOTS = {
+  locked_drawer: { id: "locked_drawer", roomId: "study", shortName: "红木书桌暗格", wx: 370, wy: 476 },
+  will_draft: { id: "will_draft", roomId: "study", shortName: "废稿纸篓", wx: 696, wy: 793 },
+  duty_book: { id: "duty_book", roomId: "foyer", shortName: "门厅值班簿", wx: 1254, wy: 432 },
+  candlestick: { id: "candlestick", roomId: "foyer", shortName: "遗体与茶几", wx: 1667, wy: 432 },
+  red_wine: { id: "red_wine", roomId: "dining", shortName: "醒酒器酒水台", wx: 2392, wy: 474 },
+  guest_menu: { id: "guest_menu", roomId: "dining", shortName: "座位卡与备餐台", wx: 2577, wy: 740 }
 };
 
-// 轻潜行窃听掩体：躲在屏风/暗柜里偷听路过嫌犯自言自语，直接白嫖私隐把柄！
-const HIDE_SPOTS = {
-  study_screen: { id: "study_screen", roomId: "study", name: "雕花屏风", wx: 220, wy: 725 },
-  foyer_closet: { id: "foyer_closet", roomId: "foyer", name: "挂衣暗柜", wx: 1755, wy: 735 },
-  dining_drape: { id: "dining_drape", roomId: "dining", name: "落地窗帷", wx: 2685, wy: 445 }
-};
-
-const VISUAL_TRAITS = {
-  watch: { id: "watch", icon: "⌚", label: "金怀表" },
-  cigar: { id: "cigar", icon: "🚬", label: "雪茄灰" },
-  key: { id: "key", icon: "🔑", label: "酒窖钥" },
-  rose: { id: "rose", icon: "🌹", label: "玫瑰香" },
-  glove: { id: "glove", icon: "🧤", label: "黑手套" },
-  syringe: { id: "syringe", icon: "💉", label: "镇静针" }
-};
-
-const CHARACTERS = {
-  player: {
-    id: "player",
+// 五位可扮演剧本角色
+const ROLES = {
+  faning: {
+    id: "faning",
     name: "法宁",
+    title: "留洋少爷",
     portrait: "/assets/web/portrait_faning.jpg",
-    sprite: "/assets/web/sprite_faning.png"
-  },
-  butler: {
-    id: "butler",
-    name: "管家",
-    traits: ["watch", "cigar", "key"],
-    portrait: "/assets/web/portrait_butler.jpg",
-    sprite: "/assets/web/sprite_butler.png",
+    sprite: "/assets/web/sprite_faning.png",
     homeRoom: "foyer",
-    wx: 1555,
-    wy: 470
+    wx: 1456,
+    wy: 650
   },
   miss_irene: {
     id: "miss_irene",
     name: "大小姐",
-    traits: ["watch", "rose", "glove"],
+    title: "长女艾琳",
     portrait: "/assets/web/portrait_irene.jpg",
     sprite: "/assets/web/sprite_irene.png",
     homeRoom: "dining",
-    wx: 2285,
-    wy: 565
+    wx: 2265,
+    wy: 575
+  },
+  butler: {
+    id: "butler",
+    name: "管家",
+    title: "老管家莫里斯",
+    portrait: "/assets/web/portrait_butler.jpg",
+    sprite: "/assets/web/sprite_butler.png",
+    homeRoom: "foyer",
+    wx: 1545,
+    wy: 485
   },
   dr_zhou: {
     id: "dr_zhou",
     name: "周医生",
-    traits: ["syringe", "cigar", "glove"],
+    title: "私人医师",
     portrait: "/assets/web/portrait_zhou.jpg",
     sprite: "/assets/web/sprite_zhou.png",
     homeRoom: "study",
-    wx: 515,
-    wy: 545
+    wx: 525,
+    wy: 550
   },
   clara: {
     id: "clara",
     name: "克拉拉",
-    traits: ["syringe", "rose", "key"],
+    title: "贴身女仆",
     portrait: "/assets/web/portrait_clara.jpg",
     sprite: "/assets/web/sprite_clara.png",
     homeRoom: "foyer",
     wx: 1315,
-    wy: 685
+    wy: 690
   }
 };
 
-const SUSPECT_ORDER = ["butler", "miss_irene", "dr_zhou", "clara"];
+const ROLE_ORDER = ["faning", "miss_irene", "butler", "dr_zhou", "clara"];
+const ROOM_CN = { study: "书房", foyer: "门厅", dining: "餐厅" };
 
-// ==================== 美术预加载与手绘庄园烘焙 ====================
+// ==================== 美术资源预加载与手绘三厅烘焙 ====================
 const portraitImages = new Map();
 const spriteImages = new Map();
 const wingMapImages = new Map();
 let manorBakeCanvas = null;
 
 function preloadVisualAssets() {
-  for (const c of Object.values(CHARACTERS)) {
+  for (const r of Object.values(ROLES)) {
     const p = new Image();
-    p.src = c.portrait;
-    portraitImages.set(c.id, p);
+    p.src = r.portrait;
+    portraitImages.set(r.id, p);
 
     const s = new Image();
-    s.src = c.sprite;
-    spriteImages.set(c.id, s);
+    s.src = r.sprite;
+    spriteImages.set(r.id, s);
   }
   for (const [id, url] of [
     ["study", "/assets/web/topdown_study.jpg"],
@@ -176,7 +167,7 @@ function buildManorArchitecturalCanvas() {
   manorBakeCanvas = off;
 }
 
-// ==================== 几何与轻快跨厅自动寻路 ====================
+// ==================== 坐标寻路辅助 ====================
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
@@ -225,348 +216,364 @@ function buildWaypoints(fromX, fromY, toX, toY) {
   return pts;
 }
 
-// ==================== 全局核心状态 ====================
+// ==================== 全局 Doki 剧本杀会话状态 ====================
 const state = {
-  phase: "splash", // splash | comic_intro | playing | ending
-  mode: "solo", // solo | pvp
-  myRole: "detective", // detective | killer
+  phase: "splash", // splash | dossier_intro | exploring | roundtable | ending
+  mode: "solo", // solo | multi
+  selectedSplashRole: "random",
 
-  caseId: "",
-  killerId: "miss_irene",
-  confession: "",
-  whisperClue: "",
-  fatalFlaw: "",
-  npcAgendas: {},
-  propDrops: {},
-  sabotageOrder: [],
+  sessionId: "",
+  universeId: "",
+  act: 1, // 1: 第一幕初探 | 2: 第二幕深层暗涌 | 3: 圆桌公聊与投票
+  myRoleId: "faning",
+  dossier: null,
+  cluesCatalog: {},
 
-  timeLeft: 180,
-  hearts: 2,
-  trapCharges: 2,
-  traps: {},
+  taskProb: 38,
+  act1Success: false,
+  act2Success: false,
+  persuasionScore: 0,
 
-  foundTraits: new Set(),
-  foundWhispers: [], // [{ label, text, keyword }]
-  caughtBlackmail: new Set(), // 已抓获干私活把柄的角色 ID
-  clearedWitnesses: new Set(), // 已诈出真言、洗清杀人嫌疑的无辜证人 ID
-  exposedKillerId: null, // 已被诈话击穿防线、正在夺路逃窜的真凶 ID！
+  // 玩家已收集线索 key: `${propId}_act1` | `${propId}_deep` -> { key, propId, spotName, title, text, isDeep }
+  collectedClues: new Map(),
+  inspectedAct1Spots: new Set(),
+  inspectedAct2Spots: new Set(),
+  unlockedDeepSpots: new Set(),
+  tamperedProps: {}, // propId -> note
 
-  heldGadget: null, // { gadgetId: 'truth_tea'|'decoy_bell', icon, label }
-  pinnedUntil: 0,
-  channel: null, // { kind: 'search'|'burn', propId, startMs, durationMs }
+  // 每个角色的 1v1 私聊历史 roleId -> [{ speaker, isMe, text }]
+  privateChats: {},
+  storyLog: [],
 
-  propStates: {},
-  burnedCount: 0,
+  // 当前打开的面板目标
+  activeChatNpcId: null,
+  activeInspectPropId: null,
+  dokiBusy: false,
 
-  // 当前正在当面诈话的目标与防线记录
-  activeInterrogateId: null,
-  interrogateBusy: false,
-  suspectComposure: { butler: 100, miss_irene: 100, dr_zhou: 100, clara: 100 },
-  suspectLastReply: {},
+  // 圆桌公聊消息流 [{ speakerId, speakerName, portrait, text, isMe }]
+  roundtableFeed: [],
+  pendingTransition: null,
 
-  // 单人神探局：AI 真凶混在全员干私活的人群中偷偷烧毁证据
-  aiSabotage: {
-    activePropId: null,
-    startedAt: 0,
-    durationMs: 6800,
-    nextAttemptAt: 0,
-    nextTrapAt: 0
-  },
-
-  // 单人内鬼局：AI 神探法宁在场上巡访搜证并盘问嫌犯
-  aiDetective: {
-    active: false,
-    wx: 1456,
-    wy: 650,
-    facing: 1,
-    animPhase: 0,
-    waypoints: [],
-    suspicionOnPlayer: 0,
-    nextDecisionAt: 0,
-    stunnedUntil: 0,
-    bubble: "",
-    bubbleUntil: 0
-  },
-
-  // 内鬼玩家的【装干私活 / AI 漫步】伪装开关
-  disguiseAutopilot: false,
-
+  // 2D 社交舞台人物实体
   cam: { x: 1456, y: 520 },
   player: {
     wx: 1456,
-    wy: 635,
+    wy: 645,
     waypoints: [],
     facing: 1,
     animPhase: 0,
-    hidingSpotId: null,
     pendingTarget: null,
     bubble: "",
     bubbleUntil: 0
   },
-
-  npcs: {},
-  soundWaves: [],
-  floatingLoots: [],
+  npcs: {}, // 其余 4 位剧本角色
   joyVec: { dx: 0, dy: 0, mag: 0 },
   tapRipple: null,
+  floatingTexts: [],
 
   llmApiKey: localStorage.getItem("doki_gemini_key") || "",
 
-  pvp: {
+  room: {
     active: false,
-    roomCode: "8888",
+    code: "8888",
     playerId: `u_${Math.random().toString(36).slice(2, 8)}`,
     isHost: false,
     onlineCount: 1,
-    remoteDetectives: [],
-    seenEventIds: new Set(),
     syncTimer: null,
-    pendingActions: []
+    pendingActions: [],
+    seenPublicIds: new Set()
   }
 };
 
-let timerHandle = null;
-let aiTickHandle = null;
+let socialAiTimer = null;
 let cutInTimeout = null;
 
-function initSuspectNpcs() {
+function initManorCast(myRole = "faning") {
   state.npcs = {};
-  SUSPECT_ORDER.forEach((id, idx) => {
-    const c = CHARACTERS[id];
-    state.npcs[id] = {
-      id,
-      name: c.name,
-      traits: c.traits,
-      portrait: c.portrait,
-      homeRoom: c.homeRoom,
-      wx: c.wx,
-      wy: c.wy,
+  const myDef = ROLES[myRole] || ROLES.faning;
+  state.player.wx = myDef.wx;
+  state.player.wy = myDef.wy;
+  state.player.waypoints = [];
+  state.player.pendingTarget = null;
+  state.cam.x = state.player.wx;
+  state.cam.y = state.player.wy - 20;
+
+  ROLE_ORDER.forEach((rid, idx) => {
+    if (rid === myRole) return;
+    const r = ROLES[rid];
+    state.npcs[rid] = {
+      id: rid,
+      name: r.name,
+      title: r.title,
+      portrait: r.portrait,
+      homeRoom: r.homeRoom,
+      wx: r.wx + (rid === "faning" ? -90 : 0),
+      wy: r.wy,
       facing: idx % 2 === 0 ? 1 : -1,
       animPhase: Math.random() * 6,
       waypoints: [],
-      isHumanControlled: false,
-      // 全员各怀鬼胎：无辜者也会定期溜到家具旁偷偷干私活！
-      shadyPropId: null,
-      shadyUntil: 0,
-      nextShadyAt: Date.now() + 3500 + idx * 3200,
-      sabotagingPropId: null, // 仅真凶真正在烧毁命案证据时非空（外观上与 shadyPropId 一模一样！）
-      fleeingEscape: false, // 真凶被诈破防后夺路逃窜
-      sweatingUntil: 0,
-      stunnedUntil: 0,
+      isHuman: false,
       bubble: "",
       bubbleUntil: 0
     };
   });
 }
 
-// ==================== 开局、重置与剧本注入 ====================
+// ==================== 开局领本与剧本册呈现 ====================
 
-function resetMatchRuntime() {
-  state.timeLeft = 180;
-  state.hearts = 2;
-  state.trapCharges = 2;
-  state.traps = {};
-  state.foundTraits = new Set();
-  state.foundWhispers = [];
-  state.caughtBlackmail = new Set();
-  state.clearedWitnesses = new Set();
-  state.exposedKillerId = null;
-  state.heldGadget = null;
-  state.pinnedUntil = 0;
-  state.channel = null;
-  state.burnedCount = 0;
-  state.activeInterrogateId = null;
-  state.interrogateBusy = false;
-  state.suspectComposure = { butler: 100, miss_irene: 100, dr_zhou: 100, clara: 100 };
-  state.suspectLastReply = {};
-  state.disguiseAutopilot = false;
-  state.soundWaves = [];
-  state.floatingLoots = [];
-  state.joyVec = { dx: 0, dy: 0, mag: 0 };
+function resetScriptState() {
+  state.act = 1;
+  state.taskProb = 38;
+  state.act1Success = false;
+  state.act2Success = false;
+  state.persuasionScore = 0;
+  state.collectedClues = new Map();
+  state.inspectedAct1Spots = new Set();
+  state.inspectedAct2Spots = new Set();
+  state.unlockedDeepSpots = new Set();
+  state.tamperedProps = {};
+  state.privateChats = {};
+  state.storyLog = [];
+  state.activeChatNpcId = null;
+  state.activeInspectPropId = null;
+  state.dokiBusy = false;
+  state.roundtableFeed = [];
+  state.pendingTransition = null;
+  state.floatingTexts = [];
 
-  state.propStates = {};
-  for (const pid of Object.keys(WORLD_PROPS)) {
-    state.propStates[pid] = "intact";
-  }
-
-  initSuspectNpcs();
-  closeInterrogateDrawer();
-  $("shoutDrawer").classList.add("hidden");
+  closeExplorationSheets();
+  $("roundtableOverlay").classList.add("hidden");
+  $("endingModal").classList.add("hidden");
+  $("actTransitionModal").classList.add("hidden");
 }
 
-function applyCasePayload(caseData) {
-  state.caseId = caseData.caseId;
-  state.killerId = caseData.killerId || "miss_irene";
-  state.confession = caseData.confession || "";
-  state.whisperClue = caseData.whisperClue || "";
-  state.fatalFlaw = caseData.fatalFlaw || "";
-  state.npcAgendas = caseData.npcAgendas || {};
-  state.propDrops = caseData.propDrops || {};
-  state.sabotageOrder = caseData.sabotageOrder || Object.keys(WORLD_PROPS);
-
-  const now = Date.now();
-  state.aiSabotage = {
-    activePropId: null,
-    startedAt: 0,
-    durationMs: 6800,
-    nextAttemptAt: now + 15000,
-    nextTrapAt: now + 11000
-  };
-}
-
-async function startSoloMatch(role = "detective") {
+async function startSoloJubensha(overrideRole = null) {
   SFX.init();
   SFX.playTap();
   SFX.startBgm();
-  stopPvpSync();
+  stopRoomSync();
 
   state.mode = "solo";
-  state.myRole = role;
-  resetMatchRuntime();
+  const pick =
+    overrideRole ||
+    (state.selectedSplashRole === "random" ? null : state.selectedSplashRole);
+
+  resetScriptState();
 
   try {
-    const res = await fetch("/api/case/new", {
+    const res = await fetch("/api/script/new", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ excludeKillerId: state.caseId ? state.killerId : null })
+      body: JSON.stringify({
+        roleId: pick,
+        excludeUniverseId: state.universeId || null
+      })
     });
     const data = await res.json();
-    applyCasePayload(data);
-  } catch {
-    applyCasePayload({
-      caseId: "v11_1_offline",
-      killerId: "miss_irene",
-      whisperClue: "案情暗线：书房废纸篓里有封巴黎催债电报，酒杯边缘残留着玫瑰脂粉与黑丝绒纤维。",
-      fatalFlaw: "黑手套内衬沾有玫瑰毒粉",
-      confession: "大小姐扯下沾毒的黑手套冷笑：『把家产全捐给教会？他做梦！』",
-      npcAgendas: {
-        butler: { isKiller: false, propId: "red_wine", actLabel: "偷兑名庄红酒", witnessTraitId: "rose" },
-        miss_irene: { isKiller: true, propId: "will_draft", actLabel: "偷撕断供草稿" },
-        dr_zhou: { isKiller: false, propId: "locked_drawer", actLabel: "偷抽旧病历页", witnessTraitId: "rose" },
-        clara: { isKiller: false, propId: "duty_book", actLabel: "偷抹私会记录", witnessTraitId: "watch" }
-      },
-      propDrops: {
-        duty_book: { kind: "clue", traitId: "glove", icon: "🧤", label: "黑手套" },
-        candlestick: {
-          kind: "whisper",
-          icon: "📜",
-          label: "动机密函",
-          whisperText: "案情暗线：巴黎催债电报，有人因遗产被捐给教会怀恨在心。",
-          hintKeyword: "巴黎"
-        },
-        locked_drawer: { kind: "gadget", gadgetId: "truth_tea", icon: "🍵", label: "问心热茶" },
-        will_draft: { kind: "clue", traitId: "glove", icon: "🧤", label: "黑手套" },
-        red_wine: {
-          kind: "whisper",
-          icon: "🔍",
-          label: "现场破绽",
-          whisperText: "法医痕迹：黑色丝绒手套内衬沾着玫瑰毒粉。",
-          hintKeyword: "黑手套"
-        },
-        guest_menu: { kind: "gadget", gadgetId: "decoy_bell", icon: "🔔", label: "惊魂铜铃" }
-      },
-      sabotageOrder: ["duty_book", "red_wine", "will_draft"]
-    });
+    applyScriptBootstrap(data);
+  } catch (err) {
+    showFloatToast("剧本加载异常，请重试", "neg");
+    return;
   }
 
-  setupRolePositions();
-  openComicIntro();
-}
-
-function setupRolePositions() {
-  if (state.myRole === "killer") {
-    const meNpc = state.npcs[state.killerId];
-    state.player.wx = meNpc ? meNpc.wx : 1540;
-    state.player.wy = meNpc ? meNpc.wy : 520;
-    state.aiDetective = {
-      active: state.mode === "solo",
-      wx: 1456,
-      wy: 675,
-      facing: 1,
-      animPhase: 0,
-      waypoints: [],
-      suspicionOnPlayer: 0,
-      nextDecisionAt: Date.now() + 2600,
-      stunnedUntil: 0,
-      bubble: "",
-      bubbleUntil: 0
-    };
-  } else {
-    state.player.wx = 1456;
-    state.player.wy = 640;
-    state.aiDetective.active = false;
-  }
-
-  state.player.waypoints = [];
-  state.player.hidingSpotId = null;
-  state.player.pendingTarget = null;
-  state.cam.x = state.player.wx;
-  state.cam.y = state.player.wy - 20;
-
-  renderSuspectMatrix();
-  renderWhisperBar();
-  updateHud();
-}
-
-function openComicIntro() {
-  state.phase = "comic_intro";
   $("splashOverlay").classList.add("hidden");
-  $("endingModal").classList.add("hidden");
+  state.phase = "dossier_intro";
+  openDossierModal("script", true);
+}
 
-  if (state.myRole === "killer") {
-    const kChar = CHARACTERS[state.killerId];
-    const icons = kChar.traits.map((t) => VISUAL_TRAITS[t].icon).join("");
-    $("comicRoleKicker").textContent = `本局身份 · 你是真凶【${kChar.name} ${icons}】`;
-    $("comicCaptionsGrid").innerHTML = `
-      <div><strong>① 全员打掩护</strong><span>另外3个AI也在偷干私活</span></div>
-      <div><strong>② 装AI干私活</strong><span>开伪装混在人群不露馅</span></div>
-      <div><strong>③ 偷毁3处证</strong><span>趁神探盘问别人烧满3处即胜</span></div>
-    `;
+function applyScriptBootstrap(data) {
+  state.sessionId = data.sessionId;
+  state.universeId = data.universeId;
+  state.act = 1;
+  state.myRoleId = data.playerRoleId;
+  state.dossier = data.dossier;
+  state.taskProb = data.taskProb ?? 38;
+  state.cluesCatalog = data.cluesCatalog || {};
+  state.storyLog = (data.storyFeed || []).map((x) => ({
+    tag: x.tag || "剧本纪要",
+    text: x.text
+  }));
+
+  initManorCast(state.myRoleId);
+  renderCastStrip();
+  updateJubenshaHud();
+}
+
+function getCurrentActTask() {
+  if (!state.dossier) return { title: "拆书任务", desc: "" };
+  return state.act === 1 ? state.dossier.act1Task : state.dossier.act2Task;
+}
+
+function openDossierModal(tab = "script", isInitialIntro = false) {
+  SFX.playTap();
+  const d = state.dossier;
+  if (!d) return;
+
+  $("dmAvatar").src = d.portrait;
+  $("dmRoleName").textContent = `${d.roleTitle} · ${d.roleName}`;
+  $("dmAlignmentKicker").textContent = d.isKiller
+    ? "⚠️ 绝密身份 · 你是本局真凶"
+    : "🕵️ 你的剧本角色 · 无辜嫌疑人";
+  $("dmAlignmentKicker").className = d.isKiller ? "pm-kicker crimson" : "pm-kicker";
+
+  $("dmPersona").textContent = d.persona;
+  $("dmTimeline").textContent = d.timeline;
+  $("dmSecret").textContent = d.secretNote;
+
+  const curTask = getCurrentActTask();
+  $("dmTaskTitle").textContent = `【${curTask.title}（当前达成率 ${state.taskProb}%）】`;
+  $("dmTaskDesc").textContent = curTask.desc;
+
+  renderDossierCluesAndLogs();
+  switchDossierTab(tab);
+
+  $("btnConfirmDossier").textContent = isInitialIntro
+    ? `领命入场 · 开启第一幕探索`
+    : "合上卷宗 · 返回现场";
+  $("dossierModal").classList.remove("hidden");
+}
+
+function renderDossierCluesAndLogs() {
+  const cluesArr = Array.from(state.collectedClues.values());
+  $("dtabCluesBtn").textContent = `已获线索 (${cluesArr.length})`;
+  $("quickCluesLabel").textContent = `🗂️ 线索册 (${cluesArr.length})`;
+
+  const clBox = $("dmCluesList");
+  if (cluesArr.length === 0) {
+    clBox.innerHTML = `<div class="clue-card-item"><strong>暂无线索</strong><p>点击庄园各厅的发光器皿（遗体茶几、红木书桌、醒酒器、值班簿等）即可提取现场线索或输入自然语言勘查行为。</p></div>`;
   } else {
-    $("comicRoleKicker").textContent =
-      state.mode === "pvp" ? `真人同房 #${state.pvp.roomCode} · 你演神探法宁` : "本局身份 · 庄园神探法宁";
-    $("comicCaptionsGrid").innerHTML = `
-      <div><strong>① 全员鬼胎</strong><span>无辜者也在家具旁偷干私活</span></div>
-      <div><strong>② 抓把柄+搜证</strong><span>点地面快走，撬开证人嘴</span></div>
-      <div><strong>③ 诈话破防</strong><span>一句话戳穿真凶死穴当场缉拿</span></div>
-    `;
+    clBox.innerHTML = cluesArr
+      .map(
+        (c) => `
+      <div class="clue-card-item">
+        <strong>${c.isDeep ? "🔍 [深层铁证] " : "📄 "}${c.title}（${c.spotName}）</strong>
+        <p>${c.text}</p>
+      </div>
+    `
+      )
+      .join("");
   }
 
-  $("comicIntroModal").classList.remove("hidden");
+  const logBox = $("dmStoryLog");
+  logBox.innerHTML = state.storyLog
+    .slice()
+    .reverse()
+    .map(
+      (item) => `
+      <div class="clue-card-item">
+        <strong>${item.tag}</strong>
+        <p>${item.text}</p>
+      </div>
+    `
+    )
+    .join("");
 }
 
-function enterPlayingPhase() {
-  $("comicIntroModal").classList.add("hidden");
-  state.phase = "playing";
-  startMatchClock();
+function switchDossierTab(tabName) {
+  document.querySelectorAll(".dossier-tabs .d-tab").forEach((b) => {
+    b.classList.toggle("active", b.getAttribute("data-dtab") === tabName);
+  });
+  $("dpScript").classList.toggle("hidden", tabName !== "script");
+  $("dpClues").classList.toggle("hidden", tabName !== "clues");
+  $("dpLog").classList.toggle("hidden", tabName !== "log");
+}
 
-  if (state.myRole === "killer") {
-    const kChar = CHARACTERS[state.killerId];
-    triggerComicCutIn(kChar.id, "混水摸鱼开局", `化身【${kChar.name}】· 趁全员干私活烧毁3处铁证！`);
+// ==================== 顶部 HUD、任务达成率条与在场角色串门条 ====================
+
+function updateJubenshaHud() {
+  const curRoom = detectRoomAt(state.player.wx);
+  document.querySelectorAll("#wingQuickTabs .wing-tab").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-room") === curRoom);
+  });
+
+  $("actBadge").textContent =
+    state.act === 1 ? "第一幕 · 初探" : state.act === 2 ? "第二幕 · 深层" : "终幕 · 圆桌";
+
+  const curTask = getCurrentActTask();
+  $("taskHudTitle").textContent = curTask.title;
+  $("taskHudDesc").textContent = curTask.desc;
+
+  const probEl = $("taskProbText");
+  probEl.textContent = `达成率 ${state.taskProb}%`;
+  probEl.classList.toggle("pass", state.taskProb >= 60);
+  $("taskProbFill").style.width = `${state.taskProb}%`;
+
+  const settleBtn = $("btnSettleAct");
+  settleBtn.classList.toggle("ready", state.taskProb >= 60);
+  settleBtn.innerHTML =
+    state.act === 1 ? "结算<br />第一幕 ▸" : "进入<br />圆桌 ▸";
+
+  $("quickCluesLabel").textContent = `🗂️ 线索册 (${state.collectedClues.size})`;
+
+  const roomPill = $("roomLivePill");
+  if (state.room.active) {
+    roomPill.classList.remove("hidden");
+    roomPill.textContent = `#${state.room.code}·${state.room.onlineCount}人`;
   } else {
-    triggerComicCutIn("player", "推门入局", "全员各怀鬼胎 · 抓私活拿把柄，当面诈出真凶！");
+    roomPill.classList.add("hidden");
   }
-  updateHud();
+
+  // 右下角上下文串门按钮（0 动作对抗，纯社交私聊与现场搜证）
+  const mainBtn = $("btnMainAction");
+  const verbEl = $("mainActionVerb");
+  const subEl = $("mainActionSub");
+  mainBtn.classList.remove("context-active", "instant-ready");
+
+  const ctxAct = computeNearestSocialTarget();
+  if (!ctxAct) {
+    verbEl.textContent = "串门";
+    subEl.textContent = "点人私聊/搜证";
+  } else if (ctxAct.kind === "chat_npc") {
+    mainBtn.classList.add("context-active");
+    verbEl.textContent = "私聊";
+    subEl.textContent = `找·${ctxAct.name}`;
+  } else if (ctxAct.kind === "inspect_spot") {
+    mainBtn.classList.add("context-active");
+    verbEl.textContent = "搜证";
+    subEl.textContent = ctxAct.name.slice(0, 5);
+  }
 }
 
-function startMatchClock() {
-  if (timerHandle) clearInterval(timerHandle);
-  timerHandle = setInterval(() => {
-    if (state.phase !== "playing") return;
-    state.timeLeft = Math.max(0, state.timeLeft - 1);
-    updateHud();
-    if (state.timeLeft <= 0) {
-      finishMatch("killer", `风雪夜时限已到！真凶【${CHARACTERS[state.killerId]?.name}】藏好破绽全身而退！`);
-    }
-  }, 1000);
+function renderCastStrip() {
+  const strip = $("castStrip");
+  if (!strip) return;
+  const others = ROLE_ORDER.filter((id) => id !== state.myRoleId);
+
+  strip.innerHTML = others
+    .map((rid) => {
+      const npc = state.npcs[rid];
+      const r = ROLES[rid];
+      const roomName = npc ? ROOM_CN[detectRoomAt(npc.wx)] : ROOM_CN[r.homeRoom];
+      const chattedCount = (state.privateChats[rid] || []).length;
+      const tagText = chattedCount > 0 ? `${roomName} · 已聊` : `在${roomName} · 私聊`;
+      return `
+        <div class="s-chip${chattedCount > 0 ? " prime-suspect" : ""}" data-rid="${rid}">
+          <div class="s-chip-top">
+            <img src="${r.portrait}" alt="${r.name}" />
+            <span class="s-chip-name">${r.name}</span>
+          </div>
+          <span class="s-chip-tag">${tagText}</span>
+        </div>
+      `;
+    })
+    .join("");
+
+  strip.querySelectorAll(".s-chip").forEach((el) => {
+    el.addEventListener("click", () => {
+      if (state.phase !== "exploring") return;
+      const rid = el.getAttribute("data-rid");
+      const npc = state.npcs[rid];
+      if (!npc) return;
+      closeExplorationSheets();
+      walkToTarget(npc.wx, npc.wy + 28, { kind: "chat_npc", id: rid, name: npc.name });
+    });
+  });
 }
 
-// ==================== 漫画横切演出、4嫌犯推理条与单行暗线提词器 ====================
-
-function triggerComicCutIn(charId, kicker, line) {
+function triggerComicCutIn(roleId, kicker, line) {
   const box = $("comicCutIn");
-  const c = CHARACTERS[charId] || CHARACTERS.player;
-  $("cutInImg").src = c.portrait;
+  const r = ROLES[roleId] || ROLES[state.myRoleId] || ROLES.faning;
+  $("cutInImg").src = r.portrait;
   $("cutInKicker").textContent = kicker;
   $("cutInLine").textContent = line;
 
@@ -576,9 +583,7 @@ function triggerComicCutIn(charId, kicker, line) {
   box.style.animation = "";
 
   if (cutInTimeout) clearTimeout(cutInTimeout);
-  cutInTimeout = setTimeout(() => {
-    box.classList.add("hidden");
-  }, 1550);
+  cutInTimeout = setTimeout(() => box.classList.add("hidden"), 1650);
 }
 
 function showFloatToast(msg, tone = "") {
@@ -588,1484 +593,951 @@ function showFloatToast(msg, tone = "") {
   el.className = `float-toast ${tone}`;
   el.textContent = msg;
   layer.appendChild(el);
-  setTimeout(() => el.remove(), 2200);
+  setTimeout(() => el.remove(), 2300);
 }
 
-function setBubble(entity, text, durationMs = 2800) {
-  if (!entity) return;
-  entity.bubble = text;
-  entity.bubbleUntil = Date.now() + durationMs;
-}
-
-function spawnLootFloat(wx, wy, text) {
-  state.floatingLoots.push({ x: wx, y: wy, text, born: Date.now() });
-}
-
-function getCandidateSuspectIds() {
-  return SUSPECT_ORDER.filter((sid) => {
-    if (state.clearedWitnesses.has(sid)) return false;
-    const tr = CHARACTERS[sid].traits;
-    for (const found of state.foundTraits) {
-      if (!tr.includes(found)) return false;
+function applyProbabilityShift(newProb, delta, reason, actorRoleId = null) {
+  state.taskProb = clamp(newProb, 5, 99);
+  if (delta > 0) {
+    SFX.playProbUp();
+    state.floatingTexts.push({
+      x: state.player.wx,
+      y: state.player.wy - 55,
+      text: `任务达成率 +${delta}%`,
+      born: Date.now()
+    });
+    if (delta >= 15) {
+      triggerComicCutIn(actorRoleId || state.myRoleId, `任务概率 +${delta}%（现 ${state.taskProb}%）`, reason);
     }
-    return true;
+  } else if (delta < 0) {
+    SFX.playProbDown();
+    state.floatingTexts.push({
+      x: state.player.wx,
+      y: state.player.wy - 55,
+      text: `任务达成率 ${delta}%`,
+      born: Date.now()
+    });
+  }
+  updateJubenshaHud();
+}
+
+// ==================== 核心交互 A：1v1 角色私聊飙戏（Doki 自然语言推进剧本） ====================
+
+function closeExplorationSheets() {
+  state.activeChatNpcId = null;
+  state.activeInspectPropId = null;
+  $("privateChatSheet").classList.add("hidden");
+  $("sceneInspectSheet").classList.add("hidden");
+}
+
+function openPrivateChat(npcId) {
+  const npc = state.npcs[npcId];
+  const r = ROLES[npcId];
+  if (!npc || !r || state.phase !== "exploring") return;
+
+  SFX.playTap();
+  $("sceneInspectSheet").classList.add("hidden");
+  state.activeInspectPropId = null;
+  state.activeChatNpcId = npcId;
+
+  npc.waypoints = [];
+  npc.facing = state.player.wx < npc.wx ? -1 : 1;
+
+  $("pcAvatar").src = r.portrait;
+  $("pcName").textContent = r.name;
+  $("pcRoleTitle").textContent = `${r.title} · ${ROOM_CN[detectRoomAt(npc.wx)]}`;
+  $("pcProbBanner").classList.add("hidden");
+
+  if (!state.privateChats[npcId]) {
+    state.privateChats[npcId] = [
+      {
+        speaker: r.name,
+        isMe: false,
+        text: `（压低声音）${ROLES[state.myRoleId].name}，这风雪夜老爷突然中毒，你私下找我有什么想核对的？`
+      }
+    ];
+  }
+
+  renderPrivateChatLog(npcId);
+  renderPrivateChatPrompts(npcId);
+  $("privateChatSheet").classList.remove("hidden");
+}
+
+function renderPrivateChatLog(npcId) {
+  const box = $("pcChatLog");
+  const list = state.privateChats[npcId] || [];
+  box.innerHTML = list
+    .map(
+      (m) => `
+      <div class="pc-msg${m.isMe ? " me" : ""}">
+        <strong>${m.isMe ? "我" : m.speaker}：</strong>${m.text}
+      </div>
+    `
+    )
+    .join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderPrivateChatPrompts(npcId) {
+  const r = ROLES[npcId];
+  const myDossier = state.dossier;
+  const prompts = myDossier?.isKiller
+    ? [
+        `今晚 22:00 到 22:20 你在哪？我怀疑餐厅那杯红酒有问题。`,
+        `我们私下结盟互相作证行踪，别让外人把脏水泼到咱俩头上。`,
+        `我刚在书房看见对别人很不利的证据，圆桌上你跟着我的节奏走。`
+      ]
+    : [
+        `跟我交个实底，今晚 22:00 到 22:20 你究竟在哪个厅干什么？`,
+        `只要你如实告诉我老爷入口的东西谁碰过，我替你保密你的私事！`,
+        state.act === 2
+          ? `深层尸检显示凶手用了延时诡计伪造不在场时间，你怎么看？`
+          : `餐厅红酒和门厅老爷手边的杯子明显对不上，你注意到了吗？`
+      ];
+
+  const row = $("pcPromptChips");
+  row.innerHTML = "";
+  for (const line of prompts) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mutator-pill-btn";
+    btn.textContent = line.length > 19 ? `${line.slice(0, 19)}…` : line;
+    btn.title = `${r.name}：${line}`;
+    btn.addEventListener("click", () => sendPrivateChatMessage(line));
+    row.appendChild(btn);
+  }
+}
+
+async function sendPrivateChatMessage(rawText) {
+  const npcId = state.activeChatNpcId;
+  if (!npcId || state.dokiBusy || state.phase !== "exploring") return;
+  const text = String(rawText || "").trim();
+  if (!text) return;
+
+  SFX.playTap();
+  state.dokiBusy = true;
+  $("pcInput").value = "";
+
+  if (!state.privateChats[npcId]) state.privateChats[npcId] = [];
+  state.privateChats[npcId].push({
+    speaker: ROLES[state.myRoleId].name,
+    isMe: true,
+    text
   });
-}
+  renderPrivateChatLog(npcId);
 
-function renderSuspectMatrix() {
-  const strip = $("suspectMatrixStrip");
-  if (!strip) return;
-
-  const candidates = getCandidateSuspectIds();
-  const hasNarrowed = state.foundTraits.size > 0 || state.clearedWitnesses.size > 0;
-  const singleLockedId = hasNarrowed && candidates.length === 1 ? candidates[0] : null;
-
-  strip.innerHTML = SUSPECT_ORDER.map((sid) => {
-    const c = CHARACTERS[sid];
-    const isCleared = state.clearedWitnesses.has(sid);
-    const isOutByTrait = state.foundTraits.size > 0 && !candidates.includes(sid);
-    const isEliminated = state.myRole === "detective" && (isCleared || isOutByTrait);
-    const isExposed = state.exposedKillerId === sid;
-    const isLocked =
-      isExposed ||
-      (state.myRole === "detective" && singleLockedId === sid) ||
-      (state.myRole === "killer" && state.killerId === sid);
-    const isPrime =
-      state.myRole === "detective" && !isEliminated && !isLocked && hasNarrowed && candidates.includes(sid);
-
-    const iconsHtml = c.traits
-      .map((tid) => {
-        const matched = state.foundTraits.has(tid) || (state.myRole === "killer" && state.killerId === sid);
-        return `<span class="t-icon${matched ? " matched" : ""}">${VISUAL_TRAITS[tid].icon}</span>`;
+  try {
+    const res = await fetch("/api/doki/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId: state.sessionId,
+        apiKey: state.llmApiKey,
+        mode: "chat",
+        playerRoleId: state.myRoleId,
+        act: state.act,
+        currentProb: state.taskProb,
+        targetNpcId: npcId,
+        text,
+        chatHistory: state.privateChats[npcId]
       })
-      .join("");
+    });
+    const data = await res.json();
 
-    let tagText = "点此寻访";
-    let tagCls = "";
-    if (state.myRole === "killer" && state.killerId === sid) {
-      tagText = "真凶(我)";
-      tagCls = "tag-cracked";
-    } else if (isExposed) {
-      tagText = "破防逃窜!";
-      tagCls = "tag-cracked";
-    } else if (isCleared) {
-      tagText = "证人洗清";
-      tagCls = "tag-witness";
-    } else if (isEliminated) {
-      tagText = "特征排除";
-    } else if (state.caughtBlackmail.has(sid)) {
-      tagText = `已抓把柄`;
-      tagCls = "tag-blackmail";
-    } else if (state.suspectComposure[sid] < 100) {
-      tagText = `防线${state.suspectComposure[sid]}%`;
-      tagCls = "tag-blackmail";
-    } else if (isPrime) {
-      tagText = "重点二选一";
-      tagCls = "tag-blackmail";
+    state.privateChats[npcId].push({
+      speaker: ROLES[npcId].name,
+      isMe: false,
+      text: data.npcReply || "（沉默片刻，没有多说）"
+    });
+    renderPrivateChatLog(npcId);
+    renderCastStrip();
+
+    const npc = state.npcs[npcId];
+    if (npc) {
+      npc.bubble = (data.npcReply || "").replace(/（[^）]*）/g, "").slice(0, 20);
+      npc.bubbleUntil = Date.now() + 3400;
     }
 
-    const cls = [
-      "s-chip",
-      isEliminated ? "eliminated" : "",
-      isCleared ? "witness-cleared" : "",
-      isPrime ? "prime-suspect" : "",
-      isLocked ? "locked" : ""
-    ]
-      .filter(Boolean)
-      .join(" ");
+    const sign = data.probDelta >= 0 ? `+${data.probDelta}%` : `${data.probDelta}%`;
+    const banner = $("pcProbBanner");
+    banner.className = `doki-prob-banner${data.probDelta < 0 ? " neg" : ""}`;
+    banner.textContent = `✦ 拆书判定：${data.reason}（任务达成率 ${sign} → ${data.newProb}%）`;
+    banner.classList.remove("hidden");
 
+    state.storyLog.push({
+      tag: `第${state.act}幕私聊 · 与${ROLES[npcId].name}（${sign}）`,
+      text: `你：「${text}」 → ${ROLES[npcId].name}：「${data.npcReply}」`
+    });
+
+    applyProbabilityShift(data.newProb, data.probDelta, data.reason, npcId);
+  } catch {
+    showFloatToast("对话请求波动，请重试", "neg");
+  } finally {
+    state.dokiBusy = false;
+  }
+}
+
+// ==================== 核心交互 B：现场搜证 & Doki 自然语言自由剧情行为 ====================
+
+function openSceneInspect(propId) {
+  const spot = SCENE_SPOTS[propId];
+  const clueDef = state.cluesCatalog[propId];
+  if (!spot || !clueDef || state.phase !== "exploring") return;
+
+  SFX.playClueChime();
+  $("privateChatSheet").classList.add("hidden");
+  state.activeChatNpcId = null;
+  state.activeInspectPropId = propId;
+
+  $("siSpotName").textContent = clueDef.spotName;
+  $("siRoomTag").textContent = `${ROOM_CN[spot.roomId]}现场`;
+  $("siActionResultBox").classList.add("hidden");
+
+  // 自动收录本幕可见的标准线索卡（初次勘查奖励 +6% 基础调查进度）
+  const a1Key = `${propId}_act1`;
+  if (!state.collectedClues.has(a1Key)) {
+    state.collectedClues.set(a1Key, {
+      key: a1Key,
+      propId,
+      spotName: clueDef.spotName,
+      title: clueDef.act1Title,
+      text: clueDef.act1Text,
+      isDeep: false
+    });
+    if (!state.inspectedAct1Spots.has(propId)) {
+      state.inspectedAct1Spots.add(propId);
+      applyProbabilityShift(state.taskProb + 6, 6, `勘查收集《${clueDef.act1Title}》`);
+    }
+  }
+
+  // 若已进入第二幕或已被 Doki 自然语言行为撬开，收录深层铁证卡
+  const deepKey = `${propId}_deep`;
+  if ((state.act >= 2 || state.unlockedDeepSpots.has(propId)) && !state.collectedClues.has(deepKey)) {
+    state.collectedClues.set(deepKey, {
+      key: deepKey,
+      propId,
+      spotName: clueDef.spotName,
+      title: clueDef.act2Title,
+      text: clueDef.act2Text,
+      isDeep: true
+    });
+    if (!state.inspectedAct2Spots.has(propId)) {
+      state.inspectedAct2Spots.add(propId);
+      applyProbabilityShift(state.taskProb + 8, 8, `掌握深层铁证《${clueDef.act2Title}》`);
+    }
+  }
+
+  renderSceneCluesBox(propId);
+  renderSceneActionChips(propId);
+  updateJubenshaHud();
+  $("sceneInspectSheet").classList.remove("hidden");
+}
+
+function renderSceneCluesBox(propId) {
+  const clueDef = state.cluesCatalog[propId];
+  if (!clueDef) return;
+  const tampered = state.tamperedProps[propId];
+  const showDeep = state.act >= 2 || state.unlockedDeepSpots.has(propId);
+
+  let html = `
+    <div class="clue-card-item">
+      <strong>📄 表层线索：${clueDef.act1Title}</strong>
+      <p>${clueDef.act1Text}</p>
+    </div>
+  `;
+
+  if (showDeep) {
+    html += `
+      <div class="clue-card-item" style="border-color:#2d6a4f;background:#eef6f0">
+        <strong>🔍 深层铁证：${clueDef.act2Title}</strong>
+        <p>${clueDef.act2Text}</p>
+      </div>
+    `;
+  } else {
+    html += `
+      <div class="clue-card-item" style="border-style:dashed">
+        <strong>🔒 隐藏深层细节（尚未揭开）</strong>
+        <p>可等待第二幕解锁，或直接下方输入【自然语言勘查动作】（如化验残留、翻找夹层暗格）提前撬出！</p>
+      </div>
+    `;
+  }
+
+  if (tampered) {
+    html += `
+      <div class="clue-card-item" style="border-color:#9b2c2c;background:#fbeaea">
+        <strong>⚠️ Doki 剧情异变痕迹</strong>
+        <p>${tampered}</p>
+      </div>
+    `;
+  }
+
+  $("siCluesBox").innerHTML = html;
+}
+
+function renderSceneActionChips(propId) {
+  const clueDef = state.cluesCatalog[propId];
+  const kw = clueDef?.deepKeywords?.[0] || "夹层";
+  const isKiller = state.dossier?.isKiller;
+
+  const actions = isKiller
+    ? [
+        `趁无人注意悄悄擦掉【${clueDef?.spotName || "此处"}】对我昨晚不利的痕迹`,
+        `把伪造的替罪羊线索塞进${kw}附近误导众人`,
+        `仔细检查${kw}看有没有遗漏的致命物证`
+      ]
+    : [
+        `仔细勘验并翻找【${kw}】与底层暗格，看有没有隐藏毒源`,
+        `提取此处杯沿、指纹或残留气味做交叉比对`,
+        `悄悄整理掩饰与我昨晚支线私事有关的细枝末节`
+      ];
+
+  const row = $("siActionChips");
+  row.innerHTML = "";
+  for (const actText of actions) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mutator-pill-btn";
+    btn.textContent = actText.length > 19 ? `${actText.slice(0, 19)}…` : actText;
+    btn.addEventListener("click", () => submitSceneDokiAction(actText));
+    row.appendChild(btn);
+  }
+}
+
+async function submitSceneDokiAction(rawText) {
+  const propId = state.activeInspectPropId;
+  if (!propId || state.dokiBusy || state.phase !== "exploring") return;
+  const text = String(rawText || "").trim();
+  if (!text) return;
+
+  SFX.playTap();
+  state.dokiBusy = true;
+  $("siActionInput").value = "";
+
+  try {
+    const res = await fetch("/api/doki/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId: state.sessionId,
+        apiKey: state.llmApiKey,
+        mode: "scene_action",
+        playerRoleId: state.myRoleId,
+        act: state.act,
+        currentProb: state.taskProb,
+        propId,
+        text
+      })
+    });
+    const data = await res.json();
+
+    if (data.mutatedPropNote) {
+      state.tamperedProps[propId] = data.mutatedPropNote;
+      if (state.room.active) {
+        queueRoomAction({ type: "tamper_prop", propId, note: data.mutatedPropNote });
+      }
+    }
+
+    if (data.unlockedClue) {
+      state.unlockedDeepSpots.add(propId);
+      const deepKey = `${propId}_deep`;
+      state.collectedClues.set(deepKey, {
+        key: deepKey,
+        propId,
+        spotName: data.unlockedClue.spotName,
+        title: data.unlockedClue.title,
+        text: data.unlockedClue.text,
+        isDeep: true
+      });
+    }
+
+    renderSceneCluesBox(propId);
+
+    const sign = data.probDelta >= 0 ? `+${data.probDelta}%` : `${data.probDelta}%`;
+    const box = $("siActionResultBox");
+    box.className = `doki-prob-banner${data.probDelta < 0 ? " neg" : ""}`;
+    box.textContent = `✦ ${data.narrative}（${data.reason} · 任务达成率 ${sign} → ${data.newProb}%）`;
+    box.classList.remove("hidden");
+
+    state.storyLog.push({
+      tag: `第${state.act}幕现场行动 · ${SCENE_SPOTS[propId]?.shortName}（${sign}）`,
+      text: `行动：「${text}」 → ${data.narrative}`
+    });
+
+    applyProbabilityShift(data.newProb, data.probDelta, data.reason);
+  } catch {
+    showFloatToast("现场行动判定波动，请重试", "neg");
+  } finally {
+    state.dokiBusy = false;
+  }
+}
+
+// ==================== 幕末 AI 判定推进 & 终幕五人圆桌公聊投票 ====================
+
+async function triggerActSettlement() {
+  if (state.dokiBusy || state.phase !== "exploring") return;
+  SFX.playTap();
+  closeExplorationSheets();
+  state.dokiBusy = true;
+
+  try {
+    const res = await fetch("/api/doki/settle_act", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId: state.sessionId,
+        playerRoleId: state.myRoleId,
+        act: state.act,
+        currentProb: state.taskProb
+      })
+    });
+    const data = await res.json();
+    state.pendingTransition = data;
+
+    if (data.settledAct === 1) state.act1Success = data.taskSuccess;
+    if (data.settledAct === 2) state.act2Success = data.taskSuccess;
+
+    state.storyLog.push({
+      tag: `第${data.settledAct}幕 AI 拆书结算`,
+      text: data.transitionStory
+    });
+
+    $("atStamp").textContent = data.taskSuccess
+      ? `第${data.settledAct}幕任务达成 ✓ (${data.finalProb}%)`
+      : `第${data.settledAct}幕任务受挫 (${data.finalProb}%)`;
+    $("atTitle").textContent = data.transitionTitle;
+    $("atStory").textContent = data.transitionStory;
+
+    if (data.nextAct === 2 && data.nextTask) {
+      $("atNextTaskBox").innerHTML = `
+        <div><strong>【新分配 · ${data.nextTask.title}】</strong></div>
+        <div>${data.nextTask.desc}</div>
+      `;
+      $("btnContinueNextAct").textContent = "进入第二幕 · 深层搜证与交锋 ▸";
+    } else {
+      $("atNextTaskBox").innerHTML = `
+        <div><strong>【终幕开启 · 五人圆桌公聊对峙】</strong></div>
+        <div>全员入席门厅圆桌！你可出示搜到的关键证物并在公聊中质询真凶，最后投票表决！</div>
+      `;
+      $("btnContinueNextAct").textContent = "入席门厅圆桌 · 开启公聊对峙 ▸";
+    }
+
+    if (data.taskSuccess) SFX.playClueChime();
+    else SFX.playObjection();
+    $("actTransitionModal").classList.remove("hidden");
+  } catch {
+    showFloatToast("幕间结算请求失败，请重试", "neg");
+  } finally {
+    state.dokiBusy = false;
+  }
+}
+
+function confirmAdvanceToNextAct() {
+  SFX.playTap();
+  $("actTransitionModal").classList.add("hidden");
+  const tr = state.pendingTransition;
+  if (!tr) return;
+
+  if (tr.nextAct === 2) {
+    state.act = 2;
+    state.taskProb = tr.nextInitialProb ?? 42;
+    if (state.room.active) queueRoomAction({ type: "advance_act", nextAct: 2 });
+    updateJubenshaHud();
+    triggerComicCutIn(state.myRoleId, "第二幕 · 深层暗涌", "全庄园深层法医与暗格铁证现已浮出水面！");
+  } else {
+    enterRoundtableStage(tr.openingSpeeches || []);
+    if (state.room.active) queueRoomAction({ type: "advance_act", nextAct: 3 });
+  }
+}
+
+function enterRoundtableStage(openingSpeeches = []) {
+  state.act = 3;
+  state.phase = "roundtable";
+  closeExplorationSheets();
+
+  // 渲染顶部五人圆桌席位
+  $("rtCastRing").innerHTML = ROLE_ORDER.map((rid) => {
+    const r = ROLES[rid];
+    const isMe = rid === state.myRoleId;
     return `
-      <div class="${cls}" data-sid="${sid}">
-        <div class="s-chip-top">
-          <img src="${c.portrait}" alt="${c.name}" />
-          <span class="s-chip-name">${c.name}</span>
-        </div>
-        <div class="s-chip-traits">${iconsHtml}</div>
-        <span class="s-chip-tag ${tagCls}">${tagText}</span>
+      <div class="rt-seat${isMe ? " is-me" : ""}">
+        <img src="${r.portrait}" alt="${r.name}" />
+        <span>${r.name}${isMe ? "(我)" : ""}</span>
       </div>
     `;
   }).join("");
 
-  // 点击顶部任意角色卡片：直接轻快自动寻路去找他！
-  strip.querySelectorAll(".s-chip").forEach((el) => {
-    el.addEventListener("click", () => {
-      if (state.phase !== "playing") return;
-      const sid = el.getAttribute("data-sid");
-      const npc = state.npcs[sid];
-      if (!npc) return;
-      if (state.myRole === "killer" && sid === state.killerId) return;
-      closeInterrogateDrawer();
-      const actKind =
-        state.exposedKillerId === sid
-          ? "arrest_exposed"
-          : npc.shadyPropId || npc.sabotagingPropId
-          ? "catch_shady"
-          : "interrogate";
-      walkToTarget(npc.wx, npc.wy + 28, { kind: actKind, id: sid, name: npc.name });
+  if (!state.room.active) {
+    state.roundtableFeed = openingSpeeches.map((s) => ({
+      speakerId: s.speakerId,
+      speakerName: s.speakerName,
+      portrait: s.portrait,
+      text: s.text,
+      isMe: false
+    }));
+  }
+
+  populateRoundtableClueSelect();
+  renderRoundtableChatFeed();
+
+  $("rtVotePanel").classList.add("hidden");
+  $("rtSpeakBox").classList.remove("hidden");
+  $("roundtableOverlay").classList.remove("hidden");
+}
+
+function populateRoundtableClueSelect() {
+  const sel = $("rtClueSelect");
+  const clues = Array.from(state.collectedClues.values());
+  sel.innerHTML = `<option value="">（不出示证物，直接逻辑发言）</option>`;
+  for (const c of clues) {
+    const opt = document.createElement("option");
+    opt.value = c.title;
+    opt.textContent = `${c.isDeep ? "🔍 " : "📄 "}${c.title}`;
+    sel.appendChild(opt);
+  }
+}
+
+function renderRoundtableChatFeed() {
+  const box = $("rtChatFeed");
+  box.innerHTML = state.roundtableFeed
+    .map(
+      (m) => `
+      <div class="rt-msg-row${m.isMe ? " me" : ""}">
+        <img src="${m.portrait || "/assets/web/portrait_faning.jpg"}" alt="" />
+        <div class="rt-msg-body">
+          <strong>${m.speakerName}</strong>
+          <div>${m.text}</div>
+        </div>
+      </div>
+    `
+    )
+    .join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendRoundtablePublicSpeech() {
+  if (state.dokiBusy || state.phase !== "roundtable") return;
+  const raw = ($("rtInput").value || "").trim();
+  const cited = $("rtClueSelect").value || "";
+  if (!raw && !cited) return;
+
+  SFX.playObjection();
+  state.dokiBusy = true;
+  $("rtInput").value = "";
+  $("rtClueSelect").value = "";
+
+  const myRole = ROLES[state.myRoleId];
+  const statementText = cited ? `【出示证物：${cited}】${raw || "请解释这项铁证！"}` : raw;
+
+  if (state.room.active) {
+    queueRoomAction({ type: "public_chat", text: statementText });
+  } else {
+    state.roundtableFeed.push({
+      speakerId: state.myRoleId,
+      speakerName: `${myRole.name}（我）`,
+      portrait: myRole.portrait,
+      text: statementText,
+      isMe: true
     });
-  });
-}
-
-function renderWhisperBar() {
-  const bar = $("whisperBar");
-  if (!bar) return;
-  if (state.myRole === "killer") {
-    const myAgenda = state.npcAgendas[state.killerId];
-    if (myAgenda?.fatalFlaw) {
-      bar.classList.remove("hidden");
-      bar.textContent = `🎭 掩护提示：场上另外3人也在偷干私活！小心神探查出你的破绽（${myAgenda.fatalFlaw.slice(0, 18)}…）`;
-      return;
-    }
-  }
-
-  const parts = [];
-  if (state.foundWhispers.length > 0) {
-    const latest = state.foundWhispers[state.foundWhispers.length - 1];
-    parts.push(`📜 ${latest.text}（诈话词：【${latest.keyword}】）`);
-  } else if (state.caughtBlackmail.size > 0) {
-    const names = [...state.caughtBlackmail].map((id) => CHARACTERS[id]?.name).join("、");
-    parts.push(`㊙️ 已抓获【${names}】干私活把柄！快点他【当面诈话】撬出真凶目击特征！`);
-  }
-
-  if (parts.length === 0) {
-    bar.classList.add("hidden");
-  } else {
-    bar.classList.remove("hidden");
-    bar.textContent = parts[0];
-  }
-}
-
-// ==================== 全员各怀鬼胎 AI 循环（无恼人视线追杀，重在抓现行与混水摸鱼！） ====================
-
-function startAiLoop() {
-  if (aiTickHandle) clearInterval(aiTickHandle);
-  aiTickHandle = setInterval(() => {
-    if (state.phase !== "playing") return;
-    if (state.mode === "pvp" && !state.pvp.isHost) return;
-
-    const now = Date.now();
-
-    // 1. 单人神探局：AI 真凶定期混在干私活人群里去烧毁真物证 / 埋暗夹
-    if (state.mode === "solo" && state.myRole === "detective" && !state.exposedKillerId) {
-      const killer = state.npcs[state.killerId];
-      if (killer && killer.stunnedUntil < now) {
-        if (now >= state.aiSabotage.nextTrapAt && state.trapCharges > 0) {
-          state.aiSabotage.nextTrapAt = now + 19000;
-          const intact = Object.values(WORLD_PROPS).filter(
-            (p) => state.propStates[p.id] === "intact" && !state.traps[p.id]
-          );
-          if (intact.length > 0) {
-            const pick = intact[Math.floor(Math.random() * intact.length)];
-            state.traps[pick.id] = true;
-            state.trapCharges -= 1;
-          }
-        }
-
-        if (!state.aiSabotage.activePropId && now >= state.aiSabotage.nextAttemptAt) {
-          const targetId =
-            state.sabotageOrder.find((pid) => state.propStates[pid] === "intact") ||
-            Object.keys(WORLD_PROPS).find((pid) => state.propStates[pid] === "intact");
-          if (targetId) {
-            const prop = WORLD_PROPS[targetId];
-            const dist = Math.hypot(killer.wx - prop.wx, killer.wy - prop.wy);
-            if (dist > 70) {
-              if (killer.waypoints.length === 0) {
-                killer.waypoints = buildWaypoints(killer.wx, killer.wy, prop.wx, prop.wy + 28);
-              }
-            } else {
-              state.aiSabotage.activePropId = targetId;
-              state.aiSabotage.startedAt = now;
-              killer.sabotagingPropId = targetId;
-              killer.waypoints = [];
-            }
-          }
-        } else if (state.aiSabotage.activePropId) {
-          const pid = state.aiSabotage.activePropId;
-          if (state.propStates[pid] !== "intact") {
-            state.aiSabotage.activePropId = null;
-            killer.sabotagingPropId = null;
-            state.aiSabotage.nextAttemptAt = now + 13000;
-          } else if (now - state.aiSabotage.startedAt >= state.aiSabotage.durationMs) {
-            state.propStates[pid] = "burned";
-            state.burnedCount += 1;
-            state.aiSabotage.activePropId = null;
-            killer.sabotagingPropId = null;
-            state.aiSabotage.nextAttemptAt = now + 17000;
-            SFX.playSabotageAlert();
-            showFloatToast(`🔥 糟了！1 处关键物证被真凶悄悄烧毁 (${state.burnedCount}/3)！`, "neg");
-            updateHud();
-            if (state.burnedCount >= 3) {
-              finishMatch("killer", `三处命案铁证全部化为灰烬，真凶【${killer.name}】毁证脱罪！`);
-              return;
-            }
-          }
-        }
-      }
-    }
-
-    // 2. 真凶已被诈破防：惊慌失措在三厅夺路逃窜！
-    if (state.exposedKillerId) {
-      const runner = state.npcs[state.exposedKillerId];
-      if (runner && !runner.isHumanControlled && runner.waypoints.length === 0) {
-        const escapeSpots = [
-          { x: 320, y: 680 },
-          { x: 1456, y: 780 },
-          { x: 2520, y: 660 }
-        ];
-        // 挑离神探最远的厅逃跑
-        escapeSpots.sort(
-          (a, b) =>
-            Math.hypot(b.x - state.player.wx, b.y - state.player.wy) -
-            Math.hypot(a.x - state.player.wx, a.y - state.player.wy)
-        );
-        const pick = escapeSpots[0];
-        runner.waypoints = buildWaypoints(runner.wx, runner.wy, pick.x, pick.y);
-        setBubble(runner, "别过来！让开！！", 2200);
-      }
-    }
-
-    // 3. 3名无辜 AI（以及平时空闲的真凶）全员各怀鬼胎：定期溜到家具旁左顾右盼干私活！
-    for (const npc of Object.values(state.npcs)) {
-      if (state.myRole === "killer" && npc.id === state.killerId) continue;
-      if (npc.isHumanControlled || npc.stunnedUntil > now || npc.sabotagingPropId || npc.fleeingEscape) continue;
-
-      if (npc.shadyPropId) {
-        if (now >= npc.shadyUntil) {
-          npc.shadyPropId = null;
-          npc.nextShadyAt = now + 11000 + Math.random() * 6000;
-        }
-        continue;
-      }
-
-      // 到了干私活时间且尚未被洗清为证人：偷偷溜去自己私活对应的家具旁鬼鬼祟祟！
-      if (!state.clearedWitnesses.has(npc.id) && now >= npc.nextShadyAt) {
-        const agenda = state.npcAgendas[npc.id];
-        const targetProp = WORLD_PROPS[agenda?.propId] || WORLD_PROPS.duty_book;
-        const d = Math.hypot(npc.wx - targetProp.wx, npc.wy - targetProp.wy);
-        if (d > 68) {
-          if (npc.waypoints.length === 0) {
-            npc.waypoints = buildWaypoints(npc.wx, npc.wy, targetProp.wx, targetProp.wy + 26);
-          }
-          continue;
-        } else {
-          npc.shadyPropId = targetProp.id;
-          npc.shadyUntil = now + 6200;
-          npc.waypoints = [];
-          setBubble(npc, "（左顾右盼，趁没人注意…）", 2800);
-
-          // 如果玩家正躲在同厅屏风/暗柜里偷听，直接白嫖他的私活把柄！
-          if (
-            state.myRole === "detective" &&
-            state.player.hidingSpotId &&
-            detectRoomAt(state.player.wx) === detectRoomAt(npc.wx) &&
-            !state.caughtBlackmail.has(npc.id)
-          ) {
-            state.caughtBlackmail.add(npc.id);
-            SFX.playClueChime();
-            triggerComicCutIn("player", "屏风暗中窃听", `偷听到【${npc.name}】在${agenda?.actLabel || "干私活"}！`);
-            renderSuspectMatrix();
-            renderWhisperBar();
-          }
-          continue;
-        }
-      }
-
-      // 平时自然串厅漫步
-      if (npc.waypoints.length === 0 && Math.random() < 0.42) {
-        const rooms = ["study", "foyer", "dining"];
-        const rId = Math.random() < 0.65 ? npc.homeRoom : rooms[Math.floor(Math.random() * rooms.length)];
-        const z = WING_ZONES[rId];
-        const tx = clamp(z.cx + (Math.random() - 0.5) * 440, z.x + 115, z.x + z.w - 115);
-        const ty = clamp(z.cy + (Math.random() - 0.5) * 280, z.y + 245, z.y + z.h - 85);
-        npc.waypoints = buildWaypoints(npc.wx, npc.wy, tx, ty);
-      }
-    }
-
-    // 4. 内鬼玩家开启【装干私活 / AI 漫步】时自动混在人群里走动
-    if (state.myRole === "killer" && state.disguiseAutopilot && state.player.waypoints.length === 0) {
-      const z = WING_ZONES[CHARACTERS[state.killerId].homeRoom];
-      const tx = clamp(z.cx + (Math.random() - 0.5) * 420, z.x + 120, z.x + z.w - 120);
-      const ty = clamp(z.cy + (Math.random() - 0.5) * 270, z.y + 250, z.y + z.h - 85);
-      state.player.waypoints = buildWaypoints(state.player.wx, state.player.wy, tx, ty);
-    }
-
-    // 5. 单人内鬼局：AI 神探法宁巡访搜证，若撞见你当面烧毁证据则直接抓捕！
-    if (state.mode === "solo" && state.myRole === "killer" && state.aiDetective.active) {
-      tickSoloAiDetective(now);
-    }
-  }, 550);
-}
-
-function tickSoloAiDetective(now) {
-  const det = state.aiDetective;
-  if (det.stunnedUntil > now) return;
-
-  // 若玩家正在读条烧毁证据，且 AI 神探法宁就在同厅 230px 内目击，当场人赃俱获！
-  if (
-    state.channel?.kind === "burn" &&
-    detectRoomAt(det.wx) === detectRoomAt(state.player.wx) &&
-    Math.hypot(det.wx - state.player.wx, det.wy - state.player.wy) < 230
-  ) {
-    SFX.playCaughtImpact();
-    finishMatch("detective", "你在神探法宁眼皮底下烧毁铁证被抓了现行，当场人赃俱获！");
-    return;
-  }
-
-  if (now < det.nextDecisionAt || det.waypoints.length > 0) return;
-  det.nextDecisionAt = now + 2600;
-
-  const intactProps = Object.values(WORLD_PROPS).filter((p) => state.propStates[p.id] === "intact");
-  if (intactProps.length > 0) {
-    intactProps.sort(
-      (a, b) => Math.hypot(a.wx - det.wx, a.wy - det.wy) - Math.hypot(b.wx - det.wx, b.wy - det.wy)
-    );
-    const target = intactProps[0];
-    if (Math.hypot(target.wx - det.wx, target.wy - det.wy) < 88) {
-      if (state.traps[target.id]) {
-        delete state.traps[target.id];
-        det.stunnedUntil = now + 3800;
-        setBubble(det, "咳！柜子里有机关！", 2600);
-        showFloatToast("🪤 神探法宁被你的暗匣机关惊退了 3.8 秒！", "pos");
-        return;
-      }
-      state.propStates[target.id] = "searched";
-      det.suspicionOnPlayer += 1;
-      setBubble(det, `查获线索 (${det.suspicionOnPlayer}/4)…`, 2400);
-      if (det.suspicionOnPlayer >= 4) {
-        setBubble(det, "所有线索都指向你！抓住他！", 3500);
-        showFloatToast("🚨 法宁已排查出你的破绽，正赶来缉拿你！快抢先烧满 3 处！", "neg");
-      }
-      updateHud();
-    } else {
-      det.waypoints = buildWaypoints(det.wx, det.wy, target.wx, target.wy + 30);
-    }
-  }
-
-  if (det.suspicionOnPlayer >= 4) {
-    det.waypoints = buildWaypoints(det.wx, det.wy, state.player.wx, state.player.wy);
-    if (Math.hypot(det.wx - state.player.wx, det.wy - state.player.wy) < 88) {
-      finishMatch("detective", `神探法宁查穿了你的动机破绽，将伪装成【${CHARACTERS[state.killerId].name}】的你缉拿归案！`);
-    }
-  }
-}
-
-// ==================== 60FPS 轻快移动帧步进 ====================
-
-function tickWorldFrame() {
-  if (state.phase !== "playing") return;
-  const now = Date.now();
-
-  // 1. 读条动作推进（搜查仅需 1.0s 极速爽快；内鬼烧证 1.9s）
-  if (state.channel) {
-    const elapsed = now - state.channel.startMs;
-    if (state.joyVec.mag > 0.25) {
-      state.channel = null;
-      updateHud();
-    } else if (elapsed >= state.channel.durationMs) {
-      const done = state.channel;
-      state.channel = null;
-      if (done.kind === "search") completePropSearch(done.propId);
-      else if (done.kind === "burn") completeKillerBurn(done.propId);
-    }
-  }
-
-  // 2. 玩家轻快走位（摇杆或点地面自动快走，无减速惩罚！）
-  if (now >= state.pinnedUntil && !state.player.hidingSpotId) {
-    if (state.joyVec.mag > 0.08) {
-      state.disguiseAutopilot = false;
-      state.player.waypoints = [];
-      state.player.pendingTarget = null;
-      const spd = 4.9;
-      const nx = state.player.wx + state.joyVec.dx * spd;
-      const ny = state.player.wy + state.joyVec.dy * spd;
-      if (isWalkable(nx, ny)) {
-        state.player.wx = nx;
-        state.player.wy = ny;
-      } else if (isWalkable(nx, state.player.wy)) {
-        state.player.wx = nx;
-      } else if (isWalkable(state.player.wx, ny)) {
-        state.player.wy = ny;
-      }
-      if (Math.abs(state.joyVec.dx) > 0.08) state.player.facing = state.joyVec.dx >= 0 ? 1 : -1;
-      state.player.animPhase += 0.22;
-    } else if (state.player.waypoints.length > 0) {
-      const wp = state.player.waypoints[0];
-      const dx = wp.x - state.player.wx;
-      const dy = wp.y - state.player.wy;
-      const d = Math.hypot(dx, dy);
-      const spd = state.disguiseAutopilot ? 2.4 : 5.35;
-      if (d <= 12) {
-        state.player.waypoints.shift();
-        if (state.player.waypoints.length === 0 && state.player.pendingTarget) {
-          const act = state.player.pendingTarget;
-          state.player.pendingTarget = null;
-          executeContextAction(act);
-        }
-      } else {
-        state.player.wx += (dx / d) * spd;
-        state.player.wy += (dy / d) * spd;
-        if (Math.abs(dx) > 0.4) state.player.facing = dx >= 0 ? 1 : -1;
-        state.player.animPhase += 0.22;
-      }
-    }
-  }
-
-  if (state.myRole === "killer" && state.npcs[state.killerId]) {
-    const meNpc = state.npcs[state.killerId];
-    meNpc.wx = state.player.wx;
-    meNpc.wy = state.player.wy;
-    meNpc.facing = state.player.facing;
-    meNpc.animPhase = state.player.animPhase;
-  }
-
-  // 3. AI 嫌犯走位（破防逃窜的真凶跑得更快，制造追缉高潮！）
-  if (state.mode === "solo" || state.pvp.isHost) {
-    for (const npc of Object.values(state.npcs)) {
-      if (state.myRole === "killer" && npc.id === state.killerId) continue;
-      if (npc.isHumanControlled || npc.stunnedUntil > now || npc.sabotagingPropId || npc.shadyPropId) continue;
-
-      if (npc.waypoints.length > 0) {
-        const wp = npc.waypoints[0];
-        const dx = wp.x - npc.wx;
-        const dy = wp.y - npc.wy;
-        const d = Math.hypot(dx, dy);
-        const spd = npc.fleeingEscape ? 3.55 : 2.35;
-        if (d < 10) {
-          npc.waypoints.shift();
-        } else {
-          npc.wx += (dx / d) * spd;
-          npc.wy += (dy / d) * spd;
-          if (Math.abs(dx) > 0.3) npc.facing = dx >= 0 ? 1 : -1;
-          npc.animPhase += npc.fleeingEscape ? 0.26 : 0.14;
-        }
-      }
-    }
-  }
-
-  if (state.aiDetective.active && state.aiDetective.stunnedUntil < now && state.aiDetective.waypoints.length > 0) {
-    const det = state.aiDetective;
-    const wp = det.waypoints[0];
-    const dx = wp.x - det.wx;
-    const dy = wp.y - det.wy;
-    const d = Math.hypot(dx, dy);
-    if (d < 10) {
-      det.waypoints.shift();
-    } else {
-      det.wx += (dx / d) * 3.25;
-      det.wy += (dy / d) * 3.25;
-      if (Math.abs(dx) > 0.3) det.facing = dx >= 0 ? 1 : -1;
-      det.animPhase += 0.18;
-    }
-  }
-
-  state.soundWaves = state.soundWaves.filter((w) => now - w.born < 850);
-  state.floatingLoots = state.floatingLoots.filter((f) => now - f.born < 1700);
-
-  updateHud();
-}
-
-// ==================== 核心玩法动作：搜证暗线、抓干私活把柄、Doki 当面诈话破防、缉拿 ====================
-
-function completePropSearch(propId) {
-  if (state.propStates[propId] !== "intact") return;
-  const prop = WORLD_PROPS[propId];
-
-  if (state.traps[propId]) {
-    delete state.traps[propId];
-    state.pinnedUntil = Date.now() + 1800;
-    SFX.playCaughtImpact();
-    state.soundWaves.push({ x: prop.wx, y: prop.wy, maxR: 220, born: Date.now(), alert: true });
-    showFloatToast("🪤 哎呀！抽屉里被内鬼装了惊魂暗簧！", "neg");
-    if (state.pvp.active) queuePvpAction({ type: "search_prop", propId });
-    updateHud();
-    return;
-  }
-
-  state.propStates[propId] = "searched";
-  if (state.pvp.active) queuePvpAction({ type: "search_prop", propId });
-
-  const drop = state.propDrops[propId];
-  SFX.playClueChime();
-
-  if (drop && drop.kind === "clue") {
-    const isNew = !state.foundTraits.has(drop.traitId);
-    state.foundTraits.add(drop.traitId);
-    spawnLootFloat(prop.wx, prop.wy - 30, `物证 ${drop.icon}${drop.label}`);
-    renderSuspectMatrix();
-
-    const candidates = getCandidateSuspectIds();
-    const names = candidates.map((id) => CHARACTERS[id].name).join(" / ");
-    if (isNew) {
-      triggerComicCutIn(
-        "player",
-        `查获现场铁证 ${drop.icon}${drop.label}`,
-        candidates.length === 1 ? `铁证闭环 · 锁定真凶【${names}】！` : `嫌疑缩圈至【${names}】· 快去当面诈话！`
-      );
-    } else {
-      showFloatToast(`再次印证特征 ${drop.icon}${drop.label}（嫌疑人：${names}）`, "loot");
-    }
-  } else if (drop && drop.kind === "whisper") {
-    state.foundWhispers.push({
-      label: drop.label,
-      text: drop.whisperText,
-      keyword: drop.hintKeyword
-    });
-    spawnLootFloat(prop.wx, prop.wy - 30, `${drop.icon}${drop.label}`);
-    renderWhisperBar();
-    triggerComicCutIn("player", `发现${drop.icon}${drop.label}`, `掌握诈话死穴词：【${drop.hintKeyword}】！`);
-  } else if (drop && drop.kind === "gadget") {
-    state.heldGadget = drop;
-    spawnLootFloat(prop.wx, prop.wy - 30, `获得 ${drop.icon}${drop.label}`);
-    showFloatToast(`拾获【${drop.icon}${drop.label}】· 盘问或控场可一键使用`, "loot");
-  }
-  updateHud();
-}
-
-// 抓现行！当场按住正在家具旁鬼鬼祟祟的角色（可能只是无辜者干私活，也可能是真凶在毁证！）
-function catchShadyActRedHanded(npcId) {
-  const npc = state.npcs[npcId];
-  if (!npc) return;
-  SFX.playClueChime();
-
-  const agenda = state.npcAgendas[npcId];
-
-  // 情况 A：竟然抓到了正在烧毁命案证据的真凶！！
-  if (npc.sabotagingPropId || (npcId === state.killerId && npc.shadyPropId)) {
-    npc.sabotagingPropId = null;
-    npc.shadyPropId = null;
-    state.aiSabotage.activePropId = null;
-    state.aiSabotage.nextAttemptAt = Date.now() + 16000;
-    npc.sweatingUntil = Date.now() + 4500;
-    state.caughtBlackmail.add(npcId);
-    state.suspectComposure[npcId] = Math.max(15, state.suspectComposure[npcId] - 48);
-
-    triggerComicCutIn(npcId, "抓了现行 · 冷汗狂飙", `【${npc.name}】鬼祟动作被撞破 · 防线重创！`);
-    state.suspectLastReply[npcId] =
-      `（手忙脚乱把东西往身后藏，额头冷汗直冒）${agenda?.coverAlibi || "少爷您走路怎么没声儿！我只是随便收拾一下……"}`;
-    renderSuspectMatrix();
-    openInterrogateDrawer(npcId);
-    return;
-  }
-
-  // 情况 B：抓到了正在偷偷干私活的无辜角色！直接拿到把柄并吓出他的真凶目击线索！
-  npc.shadyPropId = null;
-  npc.sweatingUntil = Date.now() + 3500;
-  state.caughtBlackmail.add(npcId);
-  state.clearedWitnesses.add(npcId);
-  state.suspectComposure[npcId] = 0;
-
-  const wt = VISUAL_TRAITS[agenda?.witnessTraitId || "glove"];
-  if (wt) state.foundTraits.add(wt.id);
-
-  const confessLine =
-    agenda?.witnessLine ||
-    `少爷别声张！我刚才只是偷偷干点小私活……但我亲眼看见带【${wt.icon}${wt.label}】的人在老爷厅外鬼鬼祟祟！`;
-  state.suspectLastReply[npcId] = `（吓得一哆嗦，压低声音求饶）${confessLine}`;
-  setBubble(npc, `别报官！真凶身上有${wt.icon}${wt.label}！`, 4200);
-
-  renderSuspectMatrix();
-  renderWhisperBar();
-
-  const candidates = getCandidateSuspectIds();
-  const lockMsg =
-    candidates.length === 1
-      ? `洗清${npc.name} · 唯一锁定【${CHARACTERS[candidates[0]].name}】！`
-      : `抓获${npc.name}私活 · 供出真凶带【${wt.icon}${wt.label}】！`;
-  triggerComicCutIn(npcId, `抓现行 · ${agenda?.actLabel || "私活败露"}`, lockMsg);
-  updateHud();
-}
-
-// ==================== Doki 半屏当面诈话抽屉交互 ====================
-
-function openInterrogateDrawer(npcId) {
-  const npc = state.npcs[npcId];
-  if (!npc || state.phase !== "playing") return;
-
-  SFX.playTap();
-  $("shoutDrawer").classList.add("hidden");
-  state.activeInterrogateId = npcId;
-  npc.waypoints = []; // 盘问时对方停步转身面对你
-  npc.facing = state.player.wx < npc.wx ? -1 : 1;
-
-  renderInterrogateDrawer();
-  $("interrogateDrawer").classList.remove("hidden");
-}
-
-function closeInterrogateDrawer() {
-  state.activeInterrogateId = null;
-  const drawer = $("interrogateDrawer");
-  if (drawer) drawer.classList.add("hidden");
-}
-
-function renderInterrogateDrawer() {
-  const sid = state.activeInterrogateId;
-  if (!sid) return;
-  const c = CHARACTERS[sid];
-  const comp = state.suspectComposure[sid] ?? 100;
-  const isCleared = state.clearedWitnesses.has(sid);
-  const isExposed = state.exposedKillerId === sid;
-
-  $("idAvatar").src = c.portrait;
-  $("idName").textContent = c.name;
-
-  const tagEl = $("idStatusTag");
-  tagEl.classList.remove("crimson");
-  if (isExposed) {
-    tagEl.textContent = "已破防 · 真凶露馅！";
-    tagEl.classList.add("crimson");
-  } else if (isCleared) {
-    tagEl.textContent = "已洗清 · 目击证人";
-  } else if (state.caughtBlackmail.has(sid)) {
-    tagEl.textContent = "已抓私活把柄";
-    tagEl.classList.add("crimson");
-  } else {
-    tagEl.textContent = "各怀鬼胎";
-  }
-
-  $("idComposureFill").style.width = `${comp}%`;
-  $("idComposureText").textContent = `${comp}%`;
-
-  const defaultLine = isCleared
-    ? `（松了口气）少爷，我知道的全告诉您了，快去诈那个符合特征的家伙吧！`
-    : `（目光微闪）少爷特意拦住我，莫非听见了什么风声？`;
-  $("idReplyBox").textContent = state.suspectLastReply[sid] || defaultLine;
-
-  // 动态生成 3 条极具针对性的诈话快捷词（同时鼓励自由输入！）
-  const chips = [];
-  const agenda = state.npcAgendas[sid];
-
-  if (state.caughtBlackmail.has(sid)) {
-    chips.push(`刚抓到你在${agenda?.actLabel || "干私活"}，不想坐牢就老实交代！`);
-  }
-  if (state.foundWhispers.length > 0) {
-    const w = state.foundWhispers[state.foundWhispers.length - 1];
-    chips.push(`我已经查清【${w.keyword}】的底细了，你还装镇定？`);
-  }
-  for (const tid of c.traits) {
-    if (state.foundTraits.has(tid)) {
-      const t = VISUAL_TRAITS[tid];
-      chips.push(`现场搜出了【${t.label}】的痕迹，把你的${t.label}拿出来对质！`);
-      break;
-    }
-  }
-  chips.push(`别演了，隔壁那位刚才已经把你全招出来了！`);
-  chips.push(`昨晚十一点你在哪？有人看见你在家具旁鬼鬼祟祟！`);
-
-  const uniqueChips = [...new Set(chips)].slice(0, 3);
-  const row = $("idBluffChips");
-  row.innerHTML = "";
-  for (const line of uniqueChips) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "mutator-pill-btn active";
-    btn.textContent = line.length > 18 ? `${line.slice(0, 18)}…` : line;
-    btn.addEventListener("click", () => submitBluffLine(line, false));
-    row.appendChild(btn);
-  }
-
-  // 问心热茶助攻键
-  const teaBtn = $("btnUseTeaInSheet");
-  if (state.heldGadget?.gadgetId === "truth_tea" && !isCleared && !isExposed) {
-    teaBtn.classList.remove("hidden");
-  } else {
-    teaBtn.classList.add("hidden");
-  }
-
-  // 底部缉拿按钮状态
-  const arrestBtn = $("btnDirectArrest");
-  const candidates = getCandidateSuspectIds();
-  const isUniqueLocked = state.foundTraits.size >= 2 && candidates.length === 1 && candidates[0] === sid;
-  if (isExposed || isUniqueLocked) {
-    arrestBtn.classList.add("guaranteed");
-    arrestBtn.textContent = `🎯 破绽确凿 · 立即缉拿【${c.name}】归案！`;
-  } else {
-    arrestBtn.classList.remove("guaranteed");
-    arrestBtn.textContent = `⛓️ 强行指认缉拿【${c.name}】（抓错扣 1❤️）`;
-  }
-}
-
-async function submitBluffLine(rawText, useTea = false) {
-  const sid = state.activeInterrogateId;
-  if (!sid || state.interrogateBusy || state.phase !== "playing") return;
-  const text = String(rawText || "").trim() || "别装了，有人已经把你今晚干的事全招了！";
-
-  SFX.playTap();
-  state.interrogateBusy = true;
-  $("idBluffInput").value = "";
-  setBubble(state.player, text, 3000);
-
-  let consumedTea = false;
-  if (useTea && state.heldGadget?.gadgetId === "truth_tea") {
-    consumedTea = true;
-    state.heldGadget = null;
+    renderRoundtableChatFeed();
   }
 
   try {
-    const res = await fetch("/api/interrogate", {
+    const res = await fetch("/api/doki/roundtable", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        caseId: state.caseId,
+        sessionId: state.sessionId,
         apiKey: state.llmApiKey,
-        targetId: sid,
-        text,
-        currentComposure: state.suspectComposure[sid] ?? 100,
-        caughtBlackmail: state.caughtBlackmail.has(sid),
-        foundTraits: [...state.foundTraits],
-        foundWhispers: state.foundWhispers.map((w) => w.keyword),
-        usedTruthTea: consumedTea
+        playerRoleId: state.myRoleId,
+        text: raw || "请看这项关键证物！",
+        citedClueTitle: cited
       })
     });
     const data = await res.json();
+    state.persuasionScore += data.persuasionBoost || 15;
 
-    state.suspectComposure[sid] = data.composure ?? 0;
-    state.suspectLastReply[sid] = data.reply;
-
-    const npc = state.npcs[sid];
-    if (npc) {
-      if (data.expression === "sweat" || data.expression === "panic") {
-        npc.sweatingUntil = Date.now() + 4500;
+    if (!state.room.active) {
+      for (const rep of data.replies || []) {
+        state.roundtableFeed.push({
+          speakerId: rep.speakerId,
+          speakerName: rep.speakerName,
+          portrait: rep.portrait,
+          text: rep.text,
+          isMe: false
+        });
       }
-      setBubble(npc, data.reply.replace(/（[^）]*）/g, "").slice(0, 24), 3400);
-      spawnLootFloat(npc.wx, npc.wy - 60, `防线 ${data.composureDelta}%`);
-    }
-
-    if (state.pvp.active) {
-      queuePvpAction({
-        type: "interrogate_press",
-        targetNpcId: sid,
-        line: text,
-        cracked: Boolean(data.cracked)
-      });
-    }
-
-    // 结果 A：无辜者被诈破防，交代私活并供出真凶第 2 项特征！
-    if (data.roleReveal === "witness") {
-      SFX.playClueChime();
-      state.clearedWitnesses.add(sid);
-      if (data.bonusTraitId) state.foundTraits.add(data.bonusTraitId);
-      triggerComicCutIn(sid, "诈出目击证词", data.cutInTag || `${CHARACTERS[sid].name}洗清嫌疑并供出线索！`);
-      renderSuspectMatrix();
-      renderInterrogateDrawer();
-      updateHud();
-    }
-    // 结果 B：真凶心理防线彻底崩盘！！触发夺路逃窜高潮追缉！
-    else if (data.roleReveal === "killer_exposed") {
-      SFX.playSabotageAlert();
-      state.exposedKillerId = sid;
-      if (npc) {
-        npc.fleeingEscape = true;
-        npc.sweatingUntil = Date.now() + 25000;
-      }
-      renderSuspectMatrix();
-      renderInterrogateDrawer();
-      triggerComicCutIn(sid, "一语击穿死穴！", data.cutInTag || `真凶【${CHARACTERS[sid].name}】破防夺路逃窜！`);
-      // 给玩家 1.1 秒看清真凶崩溃台词，随后真凶拔腿逃跑，玩家一键追捕或直接点缉拿！
-      setTimeout(() => {
-        if (state.phase === "playing" && state.activeInterrogateId === sid) {
-          closeInterrogateDrawer();
-          showFloatToast(`🎯 【${CHARACTERS[sid].name}】已彻底破防露馅！快点击他缉拿归案！`, "loot");
-        }
-      }, 1350);
-    } else {
-      if (Math.abs(data.composureDelta || 0) >= 30) {
-        SFX.playClueChime();
-        triggerComicCutIn(sid, data.hitSummary || "诈话奏效", data.cutInTag || "对方眼神慌乱！");
-      }
-      renderSuspectMatrix();
-      renderInterrogateDrawer();
+      renderRoundtableChatFeed();
     }
   } catch {
-    showFloatToast("盘问通信波动，请再试一次", "neg");
+    showFloatToast("公聊同步波动，可直接发起投票", "neg");
   } finally {
-    state.interrogateBusy = false;
+    state.dokiBusy = false;
   }
 }
 
-// 缉拿归案！（既可在诈话抽屉里点缉拿，也可在真凶破防逃窜时追上去一键拿下！）
-function performDetectiveArrest(targetNpcId) {
-  const target = state.npcs[targetNpcId];
-  if (!target || state.phase !== "playing") return;
-
-  closeInterrogateDrawer();
-  state.player.wx = clamp((state.player.wx + target.wx) / 2, 130, 2780);
-  state.player.wy = clamp((state.player.wy + target.wy) / 2, 295, 920);
-  state.player.facing = target.wx >= state.player.wx ? 1 : -1;
-
-  const isTrueKiller = targetNpcId === state.killerId;
-
-  if (isTrueKiller) {
-    SFX.playClueChime();
-    if (state.pvp.active) queuePvpAction({ type: "tackle", targetNpcId, outOfHearts: false });
-    const howText =
-      state.exposedKillerId === targetNpcId
-        ? `你用犀利诈话一举击穿了【${target.name}】的心理防线，将其当场缉拿归案！`
-        : `你穿过全员鬼胎的迷雾精准识破【${target.name}】，人赃俱获！`;
-    finishMatch("detective", howText);
-  } else {
-    state.hearts -= 1;
-    SFX.playCaughtImpact();
-    const agenda = state.npcAgendas[targetNpcId];
-    state.clearedWitnesses.add(targetNpcId);
-    setBubble(target, `冤枉啊！我只是${agenda?.actLabel || "干点小私活"}！`, 3400);
-    triggerComicCutIn(targetNpcId, "指认失误 · 扣 1❤️", `【${target.name}】只是干私活的无辜者！`);
-    renderSuspectMatrix();
-
-    const outOfHearts = state.hearts <= 0;
-    if (state.pvp.active) queuePvpAction({ type: "tackle", targetNpcId, outOfHearts });
-
-    if (outOfHearts) {
-      finishMatch(
-        "killer",
-        `连续两次冤枉无辜宾客丧失查案威信！真正的凶手【${CHARACTERS[state.killerId]?.name}】趁乱脱罪！`
-      );
-    } else {
-      updateHud();
-    }
-  }
-}
-
-// ==================== 内鬼毁证、轻潜行屏风窃听与道具 ====================
-
-function completeKillerBurn(propId) {
-  if (state.propStates[propId] !== "intact") return;
-  state.propStates[propId] = "burned";
-  state.burnedCount += 1;
-  SFX.playClueChime();
-  const prop = WORLD_PROPS[propId];
-  spawnLootFloat(prop.wx, prop.wy - 30, `🔥 已毁证 (${state.burnedCount}/3)`);
-
-  if (state.pvp.active) {
-    queuePvpAction({ type: "burn_prop", propId });
-  }
-
-  const meChar = CHARACTERS[state.killerId];
-  triggerComicCutIn(meChar.id, "混水毁证得手", `已销毁【${prop.name}】物证 (${state.burnedCount}/3)！`);
-  updateHud();
-
-  if (state.burnedCount >= 3 && !state.pvp.active) {
-    finishMatch("killer", `三处核心铁证尽数化为灰烬！你完美混在干私活的众人中全身而退！`);
-  }
-}
-
-function plantKillerTrap(propId) {
-  if (state.trapCharges <= 0 || state.traps[propId] || state.propStates[propId] !== "intact") return;
-  state.traps[propId] = true;
-  state.trapCharges -= 1;
+function openRoundtableVoteGrid() {
   SFX.playTap();
-  const prop = WORLD_PROPS[propId];
-  spawnLootFloat(prop.wx, prop.wy - 26, "🪤 已设暗簧");
-  if (state.pvp.active) queuePvpAction({ type: "plant_trap", propId });
-  showFloatToast(`🪤 已在【${prop.name}】设下惊魂暗簧`, "loot");
-  updateHud();
+  $("rtSpeakBox").classList.add("hidden");
+  const grid = $("rtVoteGrid");
+  grid.innerHTML = ROLE_ORDER.filter((rid) => rid !== state.myRoleId)
+    .map((rid) => {
+      const r = ROLES[rid];
+      return `
+      <button type="button" class="rt-vote-btn" data-vote="${rid}">
+        <img src="${r.portrait}" alt="${r.name}" />
+        <span>投·${r.name}</span>
+      </button>
+    `;
+    })
+    .join("");
+
+  grid.querySelectorAll(".rt-vote-btn").forEach((btn) => {
+    btn.addEventListener("click", () => submitFinalMurdererVote(btn.getAttribute("data-vote")));
+  });
+
+  $("rtVotePanel").classList.remove("hidden");
 }
 
-function toggleWardrobeHide(spot) {
+async function submitFinalMurdererVote(votedSuspectId) {
+  if (state.dokiBusy) return;
   SFX.playTap();
-  if (state.player.hidingSpotId) {
-    state.player.hidingSpotId = null;
-    updateHud();
-    return;
-  }
-  if (!spot) return;
-  state.player.hidingSpotId = spot.id;
-  state.player.wx = spot.wx;
-  state.player.wy = spot.wy + 8;
-  state.player.waypoints = [];
-  state.channel = null;
 
-  // 若同厅正好有人在干私活，躲进屏风立即偷听到他的把柄！
-  const curRoom = detectRoomAt(spot.wx);
-  for (const npc of Object.values(state.npcs)) {
-    if (detectRoomAt(npc.wx) === curRoom && !state.caughtBlackmail.has(npc.id)) {
-      state.caughtBlackmail.add(npc.id);
-      const ag = state.npcAgendas[npc.id];
-      triggerComicCutIn("player", `躲入${spot.name}窃听`, `摸清了【${npc.name}】${ag?.actLabel || "的私隐把柄"}！`);
-      renderSuspectMatrix();
-      renderWhisperBar();
-      break;
-    }
-  }
-  updateHud();
-}
-
-function useHeldGadget() {
-  if (!state.heldGadget || state.phase !== "playing") return;
-  const g = state.heldGadget;
-
-  if (g.gadgetId === "truth_tea") {
-    const nearNpc = findClosestSuspect(state.player.wx, state.player.wy, 220);
-    if (nearNpc) {
-      openInterrogateDrawer(nearNpc.id);
-      submitBluffLine("喝口热茶定定神，把你刚才隐瞒的事从实招来！", true);
-    } else {
-      showFloatToast("🍵 靠近任意嫌疑人盘问时即可递出问心热茶 (-28%防线)", "loot");
-    }
+  if (state.room.active) {
+    queueRoomAction({ type: "cast_vote", votedSuspectId });
+    showFloatToast(`已投给【${ROLES[votedSuspectId].name}】，等待同桌玩家完成投票…`, "loot");
     return;
   }
 
-  state.heldGadget = null;
-  SFX.playClueChime();
-  state.soundWaves.push({ x: state.player.wx, y: state.player.wy, maxR: 300, born: Date.now(), alert: true });
-  // 惊魂铜铃：让本厅所有心虚干私活或真凶齐刷刷冒冷汗定身 3.5 秒！
-  for (const npc of Object.values(state.npcs)) {
-    if (npc.id === state.killerId || npc.shadyPropId) {
-      npc.sweatingUntil = Date.now() + 3800;
-      npc.stunnedUntil = Date.now() + 3200;
-      setBubble(npc, "？！什么声音！", 2400);
-    }
-  }
-  triggerComicCutIn("player", "🔔 摇响惊魂铜铃", "心中有鬼者当场冒冷汗定身！");
-  updateHud();
-}
-
-// ==================== 全场公开喝问（群体试探） ====================
-
-function renderShoutQuickChips() {
-  const row = $("shoutQuickChips");
-  if (!row) return;
-  row.innerHTML = "";
-
-  const chips =
-    state.myRole === "killer"
-      ? [
-          "我刚看见餐厅有人在偷翻东西！",
-          "书房那边好像有动静，快去看看！",
-          "大家各自守好岗位，别乱跑！"
-        ]
-      : [
-          ...([...state.foundTraits].map((tid) => `凶手身上有【${VISUAL_TRAITS[tid].label}】，自己站出来！`)),
-          "金怀表停在十一点！有鬼的人在冒汗！",
-          "黑手套沾上毒粉了，藏不住的！",
-          "所有人立刻来门厅集合对质！"
-        ];
-
-  for (const text of chips.slice(0, 4)) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "mutator-pill-btn active";
-    btn.textContent = text;
-    btn.addEventListener("click", () => sendFieldShout(text));
-    row.appendChild(btn);
-  }
-}
-
-async function sendFieldShout(rawText) {
-  const text = (rawText || "").trim();
-  if (!text || state.phase !== "playing") return;
-  SFX.playTap();
-  $("shoutInput").value = "";
-  $("shoutDrawer").classList.add("hidden");
-
-  const curRoom = detectRoomAt(state.player.wx);
-  const speakerChar = state.myRole === "killer" ? CHARACTERS[state.killerId] : CHARACTERS.player;
-  setBubble(state.myRole === "killer" ? state.npcs[state.killerId] : state.player, text, 3200);
-  state.soundWaves.push({ x: state.player.wx, y: state.player.wy, maxR: 260, born: Date.now(), alert: false });
-
+  state.dokiBusy = true;
   try {
-    const res = await fetch("/api/shout", {
+    const res = await fetch("/api/doki/vote", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: state.myRole, text, curRoom })
+      body: JSON.stringify({
+        sessionId: state.sessionId,
+        playerRoleId: state.myRoleId,
+        votedSuspectId,
+        persuasionScore: state.persuasionScore,
+        act1Success: state.act1Success,
+        act2Success: state.act2Success
+      })
     });
-    const data = await res.json();
-    applyShoutEffect(data, speakerChar.id);
-    if (state.pvp.active) queuePvpAction({ type: "shout", shoutData: data });
+    const result = await res.json();
+    presentEndingModal(result);
   } catch {
-    applyShoutEffect({ shoutLine: text, effect: "freeze_shady", cutInTag: "当众喝止 · 全场驻足！" }, speakerChar.id);
+    showFloatToast("计票异常，请重试", "neg");
+  } finally {
+    state.dokiBusy = false;
   }
 }
 
-function applyShoutEffect(data, speakerCharId = "player") {
-  const now = Date.now();
-  triggerComicCutIn(speakerCharId, "全场公开喝问", data.cutInTag || data.shoutLine);
+function presentEndingModal(result) {
+  state.phase = "ending";
+  $("roundtableOverlay").classList.add("hidden");
+  SFX.playFanfare(Boolean(result.playerWon));
 
-  if (data.effect === "expose_trait" && data.traitId) {
-    for (const npc of Object.values(state.npcs)) {
-      if (npc.traits.includes(data.traitId)) {
-        npc.sweatingUntil = now + 3800;
-        if (!npc.isHumanControlled) setBubble(npc, "（心头一紧…）", 2400);
-      }
-    }
-  } else if (data.effect === "lure_room" && data.lureRoom) {
-    const z = WING_ZONES[data.lureRoom] || WING_ZONES.foyer;
-    for (const npc of Object.values(state.npcs)) {
-      if (state.myRole === "killer" && npc.id === state.killerId) continue;
-      if (npc.isHumanControlled || npc.sabotagingPropId) continue;
-      npc.shadyPropId = null;
-      npc.waypoints = buildWaypoints(npc.wx, npc.wy, z.cx + (Math.random() - 0.5) * 180, z.cy);
-      setBubble(npc, `去${z.name}看看`, 2000);
-    }
-  } else {
-    for (const npc of Object.values(state.npcs)) {
-      if (state.myRole === "killer" && npc.id === state.killerId) continue;
-      if (npc.isHumanControlled) continue;
-      npc.stunnedUntil = now + 2600;
-    }
-  }
+  $("endingRankTag").textContent = result.playerWon ? "🎉 剧本结局 · 圆满破局" : "📜 剧本结局 · 迷雾遗憾";
+  $("endingTitle").textContent = `真凶揭晓：【${result.killerName}】（${result.trickName}）`;
+  $("endingEpilogue").textContent = result.epilogue;
+
+  const votesStr = (result.voteBreakdown || [])
+    .map((v) => `${v.voterName}➔${v.targetName}`)
+    .join(" ｜ ");
+  $("endingVoteBox").innerHTML = `
+    <div><strong>🗳️ 圆桌票型（最高票：${result.topVotedName} ${result.maxVotes}票）：</strong>${votesStr}</div>
+    <div><strong>📋 拆书任务总评：</strong>第一幕【${state.act1Success ? "达成 ✓" : "未竟"}】 · 第二幕【${
+    state.act2Success ? "达成 ✓" : "未竟"
+  }】</div>
+  `;
+
+  $("endingTruthBox").innerHTML = `
+    <div><strong>🔍 案件全貌与时间线诡计复盘：</strong></div>
+    <div>${result.truthSummary}</div>
+  `;
+
+  $("endingModal").classList.remove("hidden");
 }
 
-// ==================== 右下角智能上下文主按钮与顶部 HUD ====================
+// ==================== 多人同桌进本联机同步（2~5人各领不同剧本角色） ====================
 
-function computeNearestActionContext() {
-  const px = state.player.wx;
-  const py = state.player.wy;
-
-  if (state.myRole === "killer") {
-    let best = null;
-    let bestD = 104;
-    for (const prop of Object.values(WORLD_PROPS)) {
-      if (state.propStates[prop.id] !== "intact") continue;
-      const d = Math.hypot(px - prop.wx, py - prop.wy);
-      if (d < bestD) {
-        bestD = d;
-        best = prop;
-      }
-    }
-    if (best) return { kind: "killer_burn", id: best.id, name: best.name, prop: best };
-    return null;
-  }
-
-  if (state.player.hidingSpotId) {
-    return { kind: "unhide", id: state.player.hidingSpotId, name: "走出掩体" };
-  }
-
-  // 1. 若真凶已被诈破防逃窜，靠近 155px 内直接高亮【缉拿归案!】
-  if (state.exposedKillerId && state.npcs[state.exposedKillerId]) {
-    const kn = state.npcs[state.exposedKillerId];
-    if (Math.hypot(px - kn.wx, py - kn.wy) <= 155) {
-      return { kind: "arrest_exposed", id: kn.id, name: kn.name };
-    }
-  }
-
-  // 2. 靠近正在鬼鬼祟祟干私活或烧证据的角色（140px 内高亮【抓现行!】）
-  for (const npc of Object.values(state.npcs)) {
-    if ((npc.shadyPropId || npc.sabotagingPropId) && Math.hypot(px - npc.wx, py - npc.wy) <= 140) {
-      return { kind: "catch_shady", id: npc.id, name: npc.name };
-    }
-  }
-
-  // 3. 靠近未搜查的家具（102px）
-  let bestProp = null;
-  let bestPropDist = 102;
-  for (const prop of Object.values(WORLD_PROPS)) {
-    if (state.propStates[prop.id] !== "intact") continue;
-    const d = Math.hypot(px - prop.wx, py - prop.wy);
-    if (d < bestPropDist) {
-      bestPropDist = d;
-      bestProp = prop;
-    }
-  }
-  if (bestProp) return { kind: "search_prop", id: bestProp.id, name: bestProp.name, prop: bestProp };
-
-  // 4. 靠近任意嫌疑人（125px 内高亮【当面诈话】！）
-  const nearSuspect = findClosestSuspect(px, py, 125);
-  if (nearSuspect) {
-    return { kind: "interrogate", id: nearSuspect.id, name: nearSuspect.name };
-  }
-
-  // 5. 靠近屏风/暗柜（102px 内可闪身窃听）
-  const nearSpot = findClosestHideSpot(px, py, 102);
-  if (nearSpot) {
-    return { kind: "hide", id: nearSpot.id, name: nearSpot.name, spot: nearSpot };
-  }
-
-  return null;
-}
-
-function findClosestSuspect(px, py, maxD) {
-  let best = null;
-  let bd = maxD;
-  for (const npc of Object.values(state.npcs)) {
-    const d = Math.hypot(px - npc.wx, py - npc.wy);
-    if (d < bd) {
-      bd = d;
-      best = npc;
-    }
-  }
-  return best;
-}
-
-function findClosestHideSpot(px, py, maxD) {
-  let best = null;
-  let bd = maxD;
-  for (const sp of Object.values(HIDE_SPOTS)) {
-    const d = Math.hypot(px - sp.wx, py - sp.wy);
-    if (d < bd) {
-      bd = d;
-      best = sp;
-    }
-  }
-  return best;
-}
-
-function updateHud() {
-  const curRoom = detectRoomAt(state.player.wx);
-  document.querySelectorAll("#wingQuickTabs .wing-tab").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-room") === curRoom);
-  });
-
-  const m = String(Math.floor(Math.max(0, state.timeLeft) / 60)).padStart(2, "0");
-  const s = String(Math.max(0, state.timeLeft) % 60).padStart(2, "0");
-  $("timerText").textContent = `${m}:${s}`;
-
-  document.querySelectorAll("#burnInline .b-pip").forEach((pip, idx) => {
-    pip.classList.toggle("burned", idx < state.burnedCount);
-  });
-
-  if (state.myRole === "killer") {
-    $("roleBadgeInline").textContent = "🎭内鬼";
-  } else {
-    $("roleBadgeInline").textContent = "❤️".repeat(Math.max(0, state.hearts)) || "💔";
-  }
-
-  const pvpPill = $("pvpLivePill");
-  if (state.pvp.active) {
-    pvpPill.classList.remove("hidden");
-    pvpPill.textContent = `#${state.pvp.roomCode}·${state.pvp.onlineCount}人`;
-  } else {
-    pvpPill.classList.add("hidden");
-  }
-
-  const subBtn = $("btnSubAction");
-  const gadBtn = $("btnGadgetAction");
-
-  if (state.myRole === "killer") {
-    subBtn.classList.remove("hidden");
-    subBtn.classList.toggle("active-disguise", state.disguiseAutopilot);
-    subBtn.textContent = state.disguiseAutopilot ? "🎭 伪装干私活中" : "🎭 装AI漫步";
-
-    const nearCtx = computeNearestActionContext();
-    if (nearCtx?.kind === "killer_burn" && state.trapCharges > 0 && !state.traps[nearCtx.id]) {
-      gadBtn.classList.remove("hidden");
-      gadBtn.textContent = `🪤 设暗簧 (${state.trapCharges})`;
-    } else {
-      gadBtn.classList.add("hidden");
-    }
-  } else {
-    subBtn.classList.remove("active-disguise");
-    const nearSpot = findClosestHideSpot(state.player.wx, state.player.wy, 105);
-    if (state.player.hidingSpotId) {
-      subBtn.classList.remove("hidden");
-      subBtn.textContent = "🚪 走出掩体";
-    } else if (nearSpot) {
-      subBtn.classList.remove("hidden");
-      subBtn.textContent = `👂 躲${nearSpot.name}偷听`;
-    } else {
-      subBtn.classList.add("hidden");
-    }
-
-    if (state.heldGadget) {
-      gadBtn.classList.remove("hidden");
-      gadBtn.textContent = `${state.heldGadget.icon} 用${state.heldGadget.label}`;
-    } else {
-      gadBtn.classList.add("hidden");
-    }
-  }
-
-  const mainBtn = $("btnMainAction");
-  const verbEl = $("mainActionVerb");
-  const subEl = $("mainActionSub");
-  mainBtn.classList.remove("instant-ready", "context-active");
-
-  if (Date.now() < state.pinnedUntil) {
-    verbEl.textContent = "受惊";
-    subEl.textContent = "定神中…";
-    return;
-  }
-
-  if (state.channel) {
-    mainBtn.classList.add("context-active");
-    verbEl.textContent = state.channel.kind === "burn" ? "毁证中" : "翻找中";
-    subEl.textContent = "稍候片刻…";
-    return;
-  }
-
-  const ctxAct = computeNearestActionContext();
-  if (!ctxAct) {
-    if (state.myRole === "killer") {
-      verbEl.textContent = "潜伏";
-      subEl.textContent = `再毁${3 - state.burnedCount}处即胜`;
-    } else if (state.exposedKillerId) {
-      mainBtn.classList.add("instant-ready");
-      verbEl.textContent = "追缉!";
-      subEl.textContent = `抓${CHARACTERS[state.exposedKillerId].name}`;
-    } else {
-      verbEl.textContent = "寻访";
-      subEl.textContent = "轻点即走";
-    }
-    return;
-  }
-
-  if (ctxAct.kind === "killer_burn") {
-    mainBtn.classList.add("instant-ready");
-    verbEl.textContent = "毁证";
-    subEl.textContent = ctxAct.name;
-  } else if (ctxAct.kind === "arrest_exposed") {
-    mainBtn.classList.add("instant-ready");
-    verbEl.textContent = "缉拿!";
-    subEl.textContent = `抓${ctxAct.name}`;
-  } else if (ctxAct.kind === "catch_shady") {
-    mainBtn.classList.add("instant-ready");
-    verbEl.textContent = "抓现行!";
-    subEl.textContent = `${ctxAct.name}鬼祟`;
-  } else if (ctxAct.kind === "search_prop") {
-    mainBtn.classList.add("context-active");
-    verbEl.textContent = "搜查";
-    subEl.textContent = ctxAct.name;
-  } else if (ctxAct.kind === "interrogate") {
-    mainBtn.classList.add("context-active");
-    verbEl.textContent = "诈话";
-    subEl.textContent = `问·${ctxAct.name}`;
-  } else if (ctxAct.kind === "hide" || ctxAct.kind === "unhide") {
-    mainBtn.classList.add("context-active");
-    verbEl.textContent = ctxAct.kind === "unhide" ? "现身" : "窃听";
-    subEl.textContent = ctxAct.name;
-  }
-}
-
-function handleMainActionTap() {
-  if (state.phase !== "playing" || Date.now() < state.pinnedUntil || state.channel) return;
-  const ctxAct = computeNearestActionContext();
-  if (ctxAct) {
-    executeContextAction(ctxAct);
-  } else if (state.myRole === "detective" && state.exposedKillerId) {
-    const kn = state.npcs[state.exposedKillerId];
-    if (kn) walkToTarget(kn.wx, kn.wy + 20, { kind: "arrest_exposed", id: kn.id, name: kn.name });
-  }
-}
-
-function executeContextAction(ctxAct) {
-  if (!ctxAct || state.phase !== "playing") return;
-
-  if (ctxAct.kind === "killer_burn") {
-    SFX.playTap();
-    state.disguiseAutopilot = false;
-    state.channel = { kind: "burn", propId: ctxAct.id, startMs: Date.now(), durationMs: 1850 };
-    updateHud();
-  } else if (ctxAct.kind === "search_prop") {
-    SFX.playTap();
-    state.channel = { kind: "search", propId: ctxAct.id, startMs: Date.now(), durationMs: 950 };
-    updateHud();
-  } else if (ctxAct.kind === "catch_shady") {
-    catchShadyActRedHanded(ctxAct.id);
-  } else if (ctxAct.kind === "interrogate") {
-    openInterrogateDrawer(ctxAct.id);
-  } else if (ctxAct.kind === "arrest_exposed") {
-    performDetectiveArrest(ctxAct.id);
-  } else if (ctxAct.kind === "hide") {
-    toggleWardrobeHide(ctxAct.spot);
-  } else if (ctxAct.kind === "unhide") {
-    toggleWardrobeHide(null);
-  }
-}
-
-// ==================== 实时非对称 PvP 房间联机同步 ====================
-
-async function joinPvpRoom(preferredRole = "auto") {
+async function joinMultiplayerJubenshaRoom() {
   SFX.init();
   SFX.playTap();
   SFX.startBgm();
-  const code = ($("pvpRoomCodeInput").value || "8888").trim() || "8888";
+  const code = ($("roomCodeInput").value || "8888").trim() || "8888";
+  const pref = state.selectedSplashRole === "random" ? null : state.selectedSplashRole;
+
+  resetScriptState();
 
   try {
-    const res = await fetch("/api/pvp/join", {
+    const res = await fetch("/api/room/join", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         roomCode: code,
-        playerId: state.pvp.playerId,
-        preferredRole,
+        playerId: state.room.playerId,
+        preferredRoleId: pref,
         resetIfEnded: true
       })
     });
     const data = await res.json();
 
-    state.mode = "pvp";
-    state.pvp.active = true;
-    state.pvp.roomCode = code;
-    state.pvp.seenEventIds.clear();
-    state.pvp.pendingActions = [];
-    state.myRole = data.self.role;
+    state.mode = "multi";
+    state.room.active = true;
+    state.room.code = code;
+    state.room.seenPublicIds.clear();
+    state.room.pendingActions = [];
 
-    resetMatchRuntime();
-    applyCasePayload(data.caseData);
-    applyPvpRoomSnapshot(data.room);
-    setupRolePositions();
+    applyScriptBootstrap(data);
+    applyRoomSnapshot(data.room);
 
     $("splashOverlay").classList.add("hidden");
-    $("pvpLobbyModal").classList.add("hidden");
+    $("roomLobbyModal").classList.add("hidden");
 
-    startPvpHeartbeatLoop();
-    openComicIntro();
+    startRoomHeartbeat();
+    state.phase = "dossier_intro";
+    openDossierModal("script", true);
   } catch {
-    showFloatToast("连接对战房间失败，请重试", "neg");
+    showFloatToast("加入同桌房间失败，请重试", "neg");
   }
 }
 
-function queuePvpAction(act) {
-  if (!state.pvp.active) return;
-  state.pvp.pendingActions.push(act);
+function queueRoomAction(act) {
+  if (!state.room.active) return;
+  state.room.pendingActions.push(act);
 }
 
-function startPvpHeartbeatLoop() {
-  if (state.pvp.syncTimer) {
-    clearInterval(state.pvp.syncTimer);
-    state.pvp.syncTimer = null;
-  }
-  state.pvp.active = true;
-  state.pvp.syncTimer = setInterval(async () => {
-    if (!state.pvp.active) return;
-    const nextAction = state.pvp.pendingActions.shift() || null;
+function startRoomHeartbeat() {
+  if (state.room.syncTimer) clearInterval(state.room.syncTimer);
+  state.room.active = true;
+  state.room.syncTimer = setInterval(async () => {
+    if (!state.room.active) return;
+    const nextAction = state.room.pendingActions.shift() || null;
 
-    let hostNpcsPayload = null;
-    if (state.pvp.isHost) {
-      hostNpcsPayload = {};
+    let hostNpcs = null;
+    if (state.room.isHost) {
+      hostNpcs = {};
       for (const [id, n] of Object.entries(state.npcs)) {
-        hostNpcsPayload[id] = {
-          wx: Math.round(n.wx),
-          wy: Math.round(n.wy),
-          facing: n.facing,
-          shadyPropId: n.shadyPropId || null
-        };
+        hostNpcs[id] = { wx: Math.round(n.wx), wy: Math.round(n.wy), facing: n.facing };
       }
+      hostNpcs[state.myRoleId] = {
+        wx: Math.round(state.player.wx),
+        wy: Math.round(state.player.wy),
+        facing: state.player.facing,
+        isHuman: true
+      };
     }
 
     try {
-      const res = await fetch("/api/pvp/sync", {
+      const res = await fetch("/api/room/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          roomCode: state.pvp.roomCode,
-          playerId: state.pvp.playerId,
+          roomCode: state.room.code,
+          playerId: state.room.playerId,
           wx: Math.round(state.player.wx),
           wy: Math.round(state.player.wy),
           facing: state.player.facing,
-          hiding: Boolean(state.player.hidingSpotId),
-          sprinting: false,
-          npcs: hostNpcsPayload,
+          npcs: hostNpcs,
           action: nextAction
         })
       });
       if (!res.ok) return;
       const snap = await res.json();
-      applyPvpRoomSnapshot(snap);
+      applyRoomSnapshot(snap);
     } catch {
-      // ignore transient network jitter
+      // transient network jitter
     }
-  }, 260);
+  }, 380);
 }
 
-function stopPvpSync() {
-  state.pvp.active = false;
-  if (state.pvp.syncTimer) {
-    clearInterval(state.pvp.syncTimer);
-    state.pvp.syncTimer = null;
+function stopRoomSync() {
+  state.room.active = false;
+  if (state.room.syncTimer) {
+    clearInterval(state.room.syncTimer);
+    state.room.syncTimer = null;
   }
 }
 
-function applyPvpRoomSnapshot(room) {
+function applyRoomSnapshot(room) {
   if (!room) return;
-  state.pvp.isHost = room.hostPlayerId === state.pvp.playerId;
-  state.pvp.onlineCount = (room.players || []).length;
-  state.burnedCount = room.burnedCount ?? state.burnedCount;
+  state.room.isHost = room.hostPlayerId === state.room.playerId;
+  state.room.onlineCount = (room.players || []).length;
 
-  if (room.caseId && room.caseId !== state.caseId) {
-    const meInRoom = (room.players || []).find((p) => p.id === state.pvp.playerId);
-    if (meInRoom) state.myRole = meInRoom.role;
-    resetMatchRuntime();
-    state.caseId = room.caseId;
-    state.killerId = room.killerId;
-    state.propDrops = room.propDrops || state.propDrops;
-    setupRolePositions();
-    openComicIntro();
-    return;
+  if (room.tamperedProps) {
+    state.tamperedProps = { ...state.tamperedProps, ...room.tamperedProps };
   }
 
-  if (room.propStates) {
-    for (const [pid, st] of Object.entries(room.propStates)) {
-      state.propStates[pid] = st;
-    }
+  if (room.act === 2 && state.act === 1) {
+    state.act = 2;
+    updateJubenshaHud();
+    showFloatToast("🔔 同桌已推进至【第二幕 · 深层线索解锁】！", "loot");
+  } else if (room.act === 3 && state.phase === "exploring") {
+    enterRoundtableStage([]);
+  }
+
+  if (Array.isArray(room.publicChat)) {
+    state.roundtableFeed = room.publicChat.map((m) => ({
+      speakerName: m.speakerName,
+      portrait: m.portrait,
+      text: m.text,
+      isMe: m.speakerName.includes(ROLES[state.myRoleId]?.name)
+    }));
+    if (state.phase === "roundtable") renderRoundtableChatFeed();
   }
 
   if (room.npcs) {
-    for (const [id, remoteNpc] of Object.entries(room.npcs)) {
-      if (state.myRole === "killer" && id === state.killerId) continue;
+    for (const [id, rn] of Object.entries(room.npcs)) {
+      if (id === state.myRoleId) continue;
       const localNpc = state.npcs[id];
       if (!localNpc) continue;
-      localNpc.isHumanControlled = Boolean(remoteNpc.isHumanControlled);
-      if (!state.pvp.isHost || remoteNpc.isHumanControlled) {
-        localNpc.wx += (remoteNpc.wx - localNpc.wx) * 0.45;
-        localNpc.wy += (remoteNpc.wy - localNpc.wy) * 0.45;
-        localNpc.facing = remoteNpc.facing || localNpc.facing;
-        localNpc.shadyPropId = remoteNpc.shadyPropId || null;
-        localNpc.animPhase += 0.16;
+      localNpc.isHuman = Boolean(rn.isHuman);
+      if (!state.room.isHost || rn.isHuman) {
+        localNpc.wx += (rn.wx - localNpc.wx) * 0.4;
+        localNpc.wy += (rn.wy - localNpc.wy) * 0.4;
+        localNpc.facing = rn.facing || localNpc.facing;
+        localNpc.animPhase += 0.14;
       }
     }
   }
 
-  state.pvp.remoteDetectives = (room.players || []).filter(
-    (p) => p.id !== state.pvp.playerId && p.role === "detective" && typeof p.wx === "number"
-  );
+  if (room.finalResult && state.phase !== "ending") {
+    presentEndingModal(room.finalResult);
+  }
+}
 
-  for (const ev of room.events || []) {
-    if (state.pvp.seenEventIds.has(ev.id)) continue;
-    state.pvp.seenEventIds.add(ev.id);
-    if (ev.type === "burn" && state.myRole === "detective") {
-      SFX.playSabotageAlert();
-      showFloatToast(ev.text, "neg");
-    } else if (ev.type === "shout" && ev.actorId !== state.pvp.playerId) {
-      applyShoutEffect(ev, ev.role === "killer" ? state.killerId : "player");
-    } else if (ev.type === "interrogate_press" && state.myRole === "killer" && ev.targetNpcId === state.killerId) {
-      showFloatToast(`⚠️ 神探正在当面诈问你：「${ev.line.slice(0, 18)}」`, "neg");
-    } else if (ev.type === "trap_sprung" && state.myRole === "killer") {
-      SFX.playClueChime();
-      showFloatToast("🪤 漂亮！神探触发了你的惊魂暗簧！", "pos");
-    } else if (ev.type === "join" && ev.actorId !== state.pvp.playerId) {
-      showFloatToast(ev.text, "loot");
+// ==================== 2D 庄园和平串门与绘制循环（0 追杀、0 视野红锥！） ====================
+
+function startPeacefulSalonAi() {
+  if (socialAiTimer) clearInterval(socialAiTimer);
+  socialAiTimer = setInterval(() => {
+    if (state.phase !== "exploring") return;
+    if (state.mode === "multi" && !state.room.isHost) return;
+
+    const ambientLines = [
+      "（低声核对昨晚时间…）",
+      "（端详现场器皿…）",
+      "（神色凝重地思索…）",
+      "（整理袖口，欲言又止…）"
+    ];
+
+    for (const npc of Object.values(state.npcs)) {
+      if (npc.isHuman || state.activeChatNpcId === npc.id) continue;
+      if (npc.waypoints.length === 0 && Math.random() < 0.34) {
+        const rooms = ["study", "foyer", "dining"];
+        const rId = Math.random() < 0.62 ? npc.homeRoom : rooms[Math.floor(Math.random() * rooms.length)];
+        const z = WING_ZONES[rId];
+        const tx = clamp(z.cx + (Math.random() - 0.5) * 410, z.x + 120, z.x + z.w - 120);
+        const ty = clamp(z.cy + (Math.random() - 0.5) * 260, z.y + 250, z.y + z.h - 85);
+        npc.waypoints = buildWaypoints(npc.wx, npc.wy, tx, ty);
+        if (Math.random() < 0.35) {
+          npc.bubble = ambientLines[Math.floor(Math.random() * ambientLines.length)];
+          npc.bubbleUntil = Date.now() + 2600;
+        }
+        renderCastStrip();
+      }
+    }
+  }, 1100);
+}
+
+function computeNearestSocialTarget() {
+  const px = state.player.wx;
+  const py = state.player.wy;
+
+  let bestNpc = null;
+  let bestNpcD = 128;
+  for (const npc of Object.values(state.npcs)) {
+    const d = Math.hypot(px - npc.wx, py - npc.wy);
+    if (d < bestNpcD) {
+      bestNpcD = d;
+      bestNpc = npc;
+    }
+  }
+  if (bestNpc) return { kind: "chat_npc", id: bestNpc.id, name: bestNpc.name };
+
+  let bestSpot = null;
+  let bestSpotD = 106;
+  for (const sp of Object.values(SCENE_SPOTS)) {
+    const d = Math.hypot(px - sp.wx, py - sp.wy);
+    if (d < bestSpotD) {
+      bestSpotD = d;
+      bestSpot = sp;
+    }
+  }
+  if (bestSpot) return { kind: "inspect_spot", id: bestSpot.id, name: bestSpot.shortName };
+
+  return null;
+}
+
+function tickWorldFrame() {
+  if (state.phase !== "exploring") return;
+  const now = Date.now();
+
+  if (state.joyVec.mag > 0.08) {
+    state.player.waypoints = [];
+    state.player.pendingTarget = null;
+    const spd = 4.9;
+    const nx = state.player.wx + state.joyVec.dx * spd;
+    const ny = state.player.wy + state.joyVec.dy * spd;
+    if (isWalkable(nx, ny)) {
+      state.player.wx = nx;
+      state.player.wy = ny;
+    } else if (isWalkable(nx, state.player.wy)) {
+      state.player.wx = nx;
+    } else if (isWalkable(state.player.wx, ny)) {
+      state.player.wy = ny;
+    }
+    if (Math.abs(state.joyVec.dx) > 0.08) state.player.facing = state.joyVec.dx >= 0 ? 1 : -1;
+    state.player.animPhase += 0.21;
+  } else if (state.player.waypoints.length > 0) {
+    const wp = state.player.waypoints[0];
+    const dx = wp.x - state.player.wx;
+    const dy = wp.y - state.player.wy;
+    const d = Math.hypot(dx, dy);
+    if (d <= 12) {
+      state.player.waypoints.shift();
+      if (state.player.waypoints.length === 0 && state.player.pendingTarget) {
+        const act = state.player.pendingTarget;
+        state.player.pendingTarget = null;
+        executeSocialAction(act);
+      }
+    } else {
+      state.player.wx += (dx / d) * 5.4;
+      state.player.wy += (dy / d) * 5.4;
+      if (Math.abs(dx) > 0.4) state.player.facing = dx >= 0 ? 1 : -1;
+      state.player.animPhase += 0.22;
     }
   }
 
-  if (room.winner && state.phase === "playing") {
-    state.killerId = room.winner.killerId || state.killerId;
-    state.confession = room.winner.confession || state.confession;
-    finishMatch(room.winner.side, room.winner.reason);
+  if (state.mode === "solo" || state.room.isHost) {
+    for (const npc of Object.values(state.npcs)) {
+      if (npc.isHuman || state.activeChatNpcId === npc.id) continue;
+      if (npc.waypoints.length > 0) {
+        const wp = npc.waypoints[0];
+        const dx = wp.x - npc.wx;
+        const dy = wp.y - npc.wy;
+        const d = Math.hypot(dx, dy);
+        if (d < 10) {
+          npc.waypoints.shift();
+        } else {
+          npc.wx += (dx / d) * 1.95;
+          npc.wy += (dy / d) * 1.95;
+          if (Math.abs(dx) > 0.3) npc.facing = dx >= 0 ? 1 : -1;
+          npc.animPhase += 0.12;
+        }
+      }
+    }
   }
+
+  state.floatingTexts = state.floatingTexts.filter((f) => now - f.born < 1800);
+  updateJubenshaHud();
 }
 
-// ==================== 终局漫画结算 ====================
-
-function hideAllModals() {
-  for (const id of ["comicIntroModal", "pvpLobbyModal", "endingModal", "llmConfigModal", "shoutDrawer"]) {
-    const el = $(id);
-    if (el) el.classList.add("hidden");
-  }
-  closeInterrogateDrawer();
+function executeSocialAction(ctxAct) {
+  if (!ctxAct || state.phase !== "exploring") return;
+  if (ctxAct.kind === "chat_npc") openPrivateChat(ctxAct.id);
+  else if (ctxAct.kind === "inspect_spot") openSceneInspect(ctxAct.id);
 }
-
-function finishMatch(winnerSide, reasonText) {
-  if (state.phase === "ending") return;
-  state.phase = "ending";
-  if (timerHandle) clearInterval(timerHandle);
-  hideAllModals();
-
-  const playerWon = winnerSide === state.myRole;
-  const kChar = CHARACTERS[state.killerId] || CHARACTERS.miss_irene;
-  const kIcons = kChar.traits.map((t) => VISUAL_TRAITS[t].icon).join(" ");
-
-  $("endingRankTag").textContent = playerWon ? "🎉 本局获胜 · 精彩破局" : "💀 惜败收场 · 棋差一招";
-  $("endingTitle").textContent =
-    winnerSide === "detective" ? `真凶【${kChar.name}】落网！` : `真凶【${kChar.name}】全身而退！`;
-  $("endingDialogue").textContent = reasonText;
-  $("endingTruthBox").innerHTML = `
-    <div><strong>本局真凶特征：</strong>${kChar.name}（${kIcons}）</div>
-    ${state.fatalFlaw ? `<div><strong>致命破绽：</strong>${state.fatalFlaw}</div>` : ""}
-    ${state.confession ? `<div>${state.confession}</div>` : ""}
-  `;
-  $("endingModal").classList.remove("hidden");
-}
-
-// ==================== 2.5D 手绘舞台渲染（无刺眼红光锥，突出鬼祟小动作 + 冷汗破防微表情！） ====================
 
 function getCameraZoom(w, h) {
   const desiredZoom = Math.min(1, w / 496);
@@ -2098,7 +1570,7 @@ function drawScene() {
   const minCamY = Math.min(WORLD_H / 2, 80 + viewH / 2);
   const maxCamY = Math.max(WORLD_H / 2, 960 - viewH / 2);
   state.cam.x += (clamp(state.player.wx, minCamX, maxCamX) - state.cam.x) * 0.16;
-  state.cam.y += (clamp(state.player.wy - 18, minCamY, maxCamY) - state.cam.y) * 0.16;
+  state.cam.y += (clamp(state.player.wy - 22, minCamY, maxCamY) - state.cam.y) * 0.16;
 
   const viewX = state.cam.x - viewW / 2;
   const viewY = state.cam.y - viewH / 2;
@@ -2113,9 +1585,7 @@ function drawScene() {
   if (manorBakeCanvas) ctx.drawImage(manorBakeCanvas, 0, 0, WORLD_W, WORLD_H);
 
   const now = Date.now();
-
-  // 1. 壁炉与烛台呼吸暖光
-  const flick = 0.93 + Math.sin(now / 190) * 0.07;
+  const flick = 0.93 + Math.sin(now / 200) * 0.07;
   for (const L of [
     { x: 1456, y: 295, r: 300, a: 0.13 },
     { x: 1667, y: 385, r: 185, a: 0.11 },
@@ -2131,78 +1601,45 @@ function drawScene() {
     ctx.fill();
   }
 
-  // 2. 屏风/暗柜窃听点
-  for (const sp of Object.values(HIDE_SPOTS)) {
-    const isInside = state.player.hidingSpotId === sp.id;
+  // 6 处现场搜证与自由行动点
+  const nearCtx = computeNearestSocialTarget();
+  for (const sp of Object.values(SCENE_SPOTS)) {
+    const hasAct1 = state.collectedClues.has(`${sp.id}_act1`);
+    const hasDeep = state.collectedClues.has(`${sp.id}_deep`);
+    const tampered = Boolean(state.tamperedProps[sp.id]);
+    const isNear = nearCtx?.kind === "inspect_spot" && nearCtx.id === sp.id;
+    const pulse = 0.7 + Math.sin(now / 280) * 0.25;
+
     ctx.save();
-    ctx.fillStyle = isInside ? "rgba(116, 198, 157, 0.34)" : "rgba(32, 26, 22, 0.52)";
-    ctx.strokeStyle = isInside ? "#95d5b2" : "rgba(235, 220, 195, 0.36)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = isNear
+      ? "#fff8ea"
+      : hasDeep
+      ? "rgba(116, 198, 157, 0.72)"
+      : `rgba(244, 224, 178, ${0.45 * pulse + 0.25})`;
+    ctx.lineWidth = isNear ? 3 : 1.8;
     ctx.beginPath();
-    ctx.roundRect(sp.wx - 34, sp.wy - 22, 68, 36, 8);
-    ctx.fill();
+    ctx.ellipse(sp.wx, sp.wy + 12, isNear ? 35 : 28, isNear ? 20 : 16, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.font = "600 11px -apple-system, 'PingFang SC', sans-serif";
-    ctx.fillStyle = isInside ? "#d8f3dc" : "rgba(244, 237, 225, 0.85)";
-    ctx.textAlign = "center";
-    ctx.fillText(isInside ? "👂 窃听中" : `👂${sp.name}`, sp.wx, sp.wy + 1);
-    ctx.restore();
-  }
-
-  // 3. 6 处家具物证点
-  const nearCtx = computeNearestActionContext();
-  for (const prop of Object.values(WORLD_PROPS)) {
-    const pState = state.propStates[prop.id] || "intact";
-    const isTarget =
-      (nearCtx?.kind === "search_prop" || nearCtx?.kind === "killer_burn") && nearCtx.id === prop.id;
-    const pulse = 0.72 + Math.sin(now / 260) * 0.24;
-
-    ctx.save();
-    if (pState === "burned") {
-      ctx.fillStyle = "rgba(180, 42, 42, 0.35)";
-      ctx.beginPath();
-      ctx.ellipse(prop.wx, prop.wy + 10, 30, 16, 0, 0, Math.PI * 2);
-      ctx.fill();
-      drawLabelPill(prop.wx, prop.wy - 22, "🔥 已烧毁", "rgba(120,24,24,0.88)", "#ffd6d6");
-    } else if (pState === "searched") {
-      drawLabelPill(prop.wx, prop.wy - 22, `${prop.name} · 已查`, "rgba(25,22,19,0.68)", "rgba(244,237,225,0.48)");
-    } else {
-      ctx.strokeStyle = isTarget ? "#fff8ea" : `rgba(244, 224, 178, ${0.48 * pulse + 0.25})`;
-      ctx.lineWidth = isTarget ? 3 : 1.8;
-      ctx.beginPath();
-      ctx.ellipse(prop.wx, prop.wy + 12, isTarget ? 36 : 29, isTarget ? 21 : 17, 0, 0, Math.PI * 2);
-      ctx.stroke();
-
-      const hasMyTrap = state.myRole === "killer" && state.traps[prop.id];
-      const tag =
-        state.myRole === "killer" ? `${prop.name}${hasMyTrap ? "🪤" : " · 可毁"}` : prop.name;
-      drawLabelPill(prop.wx, prop.wy - 24, tag, "rgba(22, 18, 15, 0.85)", "#f5ecd8");
+    let badge = `🔍 ${sp.shortName}`;
+    let bg = "rgba(22, 18, 15, 0.86)";
+    let fg = "#f5ecd8";
+    if (tampered) {
+      badge = `⚠️ ${sp.shortName}·异变`;
+      bg = "rgba(122, 28, 28, 0.88)";
+    } else if (hasDeep) {
+      badge = `✓ ${sp.shortName}·深层已查`;
+      bg = "rgba(22, 50, 36, 0.86)";
+      fg = "#c7f9cc";
+    } else if (hasAct1 && state.act === 2) {
+      badge = `✨ ${sp.shortName}·有新线索`;
+      bg = "rgba(146, 92, 24, 0.9)";
+      fg = "#fff8dc";
+    } else if (hasAct1) {
+      badge = `${sp.shortName}·可做行动`;
+      fg = "rgba(244, 237, 225, 0.78)";
     }
-
-    if (state.channel && state.channel.propId === prop.id) {
-      const pct = clamp((now - state.channel.startMs) / state.channel.durationMs, 0, 1);
-      ctx.strokeStyle = state.channel.kind === "burn" ? "#ef4444" : "#f4d35e";
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.arc(prop.wx, prop.wy - 2, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  // 4. 喝问与铜铃声波环
-  for (const wv of state.soundWaves) {
-    const age = (now - wv.born) / 850;
-    if (age >= 1) continue;
-    ctx.save();
-    ctx.strokeStyle = wv.alert
-      ? `rgba(239, 88, 68, ${(1 - age) * 0.72})`
-      : `rgba(244, 226, 186, ${(1 - age) * 0.55})`;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.ellipse(wv.x, wv.y, wv.maxR * age, wv.maxR * age * 0.62, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    drawLabelPill(sp.wx, sp.wy - 24, badge, bg, fg);
     ctx.restore();
   }
 
@@ -2219,107 +1656,48 @@ function drawScene() {
     }
   }
 
-  // 5. Y 轴深度排序渲染全体角色
-  const candidates = getCandidateSuspectIds();
-  const hasNarrowed = state.foundTraits.size > 0 || state.clearedWitnesses.size > 0;
-  const lockedId =
-    state.exposedKillerId ||
-    (state.myRole === "detective" && hasNarrowed && candidates.length === 1 ? candidates[0] : null);
-
   const renderables = [];
-
   for (const npc of Object.values(state.npcs)) {
-    const isMeKiller = state.myRole === "killer" && npc.id === state.killerId;
     renderables.push({
-      kind: isMeKiller ? "player_disguised" : "npc",
-      id: npc.id,
-      spriteId: npc.id,
-      name: isMeKiller ? `${npc.name} (我·内鬼)` : npc.name,
+      isMe: false,
+      roleId: npc.id,
+      name: `${npc.name}${npc.isHuman ? " (真人)" : ""}`,
       wx: npc.wx,
       wy: npc.wy,
       facing: npc.facing,
       animPhase: npc.animPhase,
-      sweating: npc.sweatingUntil > now,
-      stunned: npc.stunnedUntil > now,
-      // 关键设计：无论是无辜者干私活（shadyPropId）还是真凶烧证据（sabotagingPropId），在神探眼里都显示同款「👀 鬼祟动作中…」，逼迫神探去抓现行或诈话分辨！
-      doingShadyAct: !isMeKiller && Boolean(npc.shadyPropId || npc.sabotagingPropId),
-      fleeing: npc.fleeingEscape,
-      cleared: state.myRole === "detective" && state.clearedWitnesses.has(npc.id),
-      lockedTarget: state.myRole === "detective" && lockedId === npc.id,
-      traits: npc.traits,
+      chatted: (state.privateChats[npc.id] || []).length > 0,
       bubble: npc.bubbleUntil > now ? npc.bubble : ""
     });
   }
 
-  if (state.myRole === "detective" && !state.player.hidingSpotId) {
-    renderables.push({
-      kind: "detective_me",
-      id: "player",
-      spriteId: "player",
-      name: "法宁",
-      wx: state.player.wx,
-      wy: state.player.wy,
-      facing: state.player.facing,
-      animPhase: state.player.animPhase,
-      pinned: now < state.pinnedUntil,
-      bubble: state.player.bubbleUntil > now ? state.player.bubble : ""
-    });
-  }
-
-  if (state.aiDetective.active) {
-    const det = state.aiDetective;
-    renderables.push({
-      kind: "ai_detective",
-      id: "ai_faning",
-      spriteId: "player",
-      name: "神探法宁",
-      wx: det.wx,
-      wy: det.wy,
-      facing: det.facing,
-      animPhase: det.animPhase,
-      stunned: det.stunnedUntil > now,
-      bubble: det.bubbleUntil > now ? det.bubble : ""
-    });
-  }
-
-  for (const rd of state.pvp.remoteDetectives) {
-    if (rd.hiding) continue;
-    renderables.push({
-      kind: "remote_detective",
-      id: rd.id,
-      spriteId: "player",
-      name: "神探玩家",
-      wx: rd.wx,
-      wy: rd.wy,
-      facing: rd.facing || 1,
-      animPhase: now / 120,
-      bubble: ""
-    });
-  }
+  const meRole = ROLES[state.myRoleId] || ROLES.faning;
+  renderables.push({
+    isMe: true,
+    roleId: meRole.id,
+    name: `${meRole.name} (我)`,
+    wx: state.player.wx,
+    wy: state.player.wy,
+    facing: state.player.facing,
+    animPhase: state.player.animPhase,
+    chatted: false,
+    bubble: state.player.bubbleUntil > now ? state.player.bubble : ""
+  });
 
   renderables.sort((a, b) => a.wy - b.wy);
   for (const r of renderables) {
-    drawCharacterEntity(r, now);
+    drawSalonCharacter(r);
   }
 
-  // 6. 飘字特效
-  for (const fl of state.floatingLoots) {
-    const age = (now - fl.born) / 1700;
+  for (const ft of state.floatingTexts) {
+    const age = (now - ft.born) / 1800;
     ctx.save();
     ctx.globalAlpha = 1 - age;
-    drawLabelPill(fl.x, fl.y - age * 46, fl.text, "rgba(28, 22, 16, 0.94)", "#ffe8a3");
+    drawLabelPill(ft.x, ft.y - age * 42, ft.text, "rgba(24, 58, 42, 0.94)", "#d8f3dc");
     ctx.restore();
   }
 
   ctx.restore();
-
-  if (state.player.hidingSpotId) {
-    const vg = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, h * 0.68);
-    vg.addColorStop(0, "rgba(0,0,0,0)");
-    vg.addColorStop(1, "rgba(10, 14, 12, 0.65)");
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, w, h);
-  }
 }
 
 function drawLabelPill(x, y, text, bg, fg) {
@@ -2338,52 +1716,33 @@ function drawLabelPill(x, y, text, bg, fg) {
   ctx.restore();
 }
 
-function drawCharacterEntity(ent, now) {
-  const isMe = ent.kind === "detective_me" || ent.kind === "player_disguised";
-  const jitterX = ent.sweating || ent.doingShadyAct ? Math.sin(now / 36) * 2.1 : 0;
-  const bob = Math.abs(Math.sin(ent.animPhase)) * 2.8;
-  const x = ent.wx + jitterX;
+function drawSalonCharacter(ent) {
+  const bob = Math.abs(Math.sin(ent.animPhase)) * 2.5;
+  const x = ent.wx;
   const y = ent.wy;
 
   ctx.save();
-
-  ctx.fillStyle = "rgba(8, 6, 4, 0.52)";
+  ctx.fillStyle = "rgba(8, 6, 4, 0.5)";
   ctx.beginPath();
   ctx.ellipse(x, y + 4, 24, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  if (isMe) {
-    ctx.strokeStyle = "rgba(244, 237, 225, 0.92)";
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.ellipse(x, y + 4, 25, 11, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  if (ent.cleared) {
-    ctx.strokeStyle = "rgba(116, 198, 157, 0.85)";
-    ctx.lineWidth = 2;
+  if (ent.isMe) {
+    ctx.strokeStyle = "#f4e3c1";
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.ellipse(x, y + 4, 26, 11, 0, 0, Math.PI * 2);
     ctx.stroke();
-  }
-
-  // 真凶破防或唯一锁定：脚下脉冲红圈提示立刻缉拿！
-  if (ent.lockedTarget || ent.fleeing) {
-    const rPulse = 30 + Math.sin(now / 130) * 5;
-    ctx.strokeStyle = "#ef4444";
-    ctx.lineWidth = 3;
+  } else {
+    ctx.strokeStyle = ent.chatted ? "rgba(116, 198, 157, 0.65)" : "rgba(244, 237, 225, 0.3)";
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(x, y + 4, rPulse, rPulse * 0.45, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 4, 24, 10, 0, 0, Math.PI * 2);
     ctx.stroke();
-    drawLabelPill(x, y - 145, ent.fleeing ? "🎯 破防逃窜 · 点我缉拿!" : "🎯 铁证锁定 · 点我缉拿!", "#b91c1c", "#ffffff");
-  } else if (ent.doingShadyAct) {
-    // 鬼鬼祟祟干私活（或真凶烧证）：统一琥珀色提示【👀 鬼祟动作中 · 点我抓现行!】
-    drawLabelPill(x, y - 143, "👀 鬼祟动作中 · 抓现行!", "#b45309", "#fffbeb");
   }
 
-  const sp = spriteImages.get(ent.spriteId);
-  const drawH = ent.spriteId === "player" ? 124 : 128;
+  const sp = spriteImages.get(ent.roleId);
+  const drawH = ent.roleId === "faning" ? 124 : 128;
   if (sp && sp.complete && sp.naturalWidth > 0) {
     const drawW = drawH * (sp.naturalWidth / sp.naturalHeight);
     ctx.save();
@@ -2393,29 +1752,31 @@ function drawCharacterEntity(ent, now) {
     ctx.restore();
   }
 
-  if (ent.sweating) {
-    drawLabelPill(x + 28, y - 106, "💦冷汗!", "rgba(30, 64, 175, 0.9)", "#e0f2fe");
-  } else if (ent.stunned || ent.pinned) {
-    drawLabelPill(x, y - 134, ent.pinned ? "🪤 受惊定身!" : "⚡ 驻足", "#7f1d1d", "#fecaca");
+  if (!ent.isMe) {
+    drawLabelPill(
+      x,
+      y - 134,
+      ent.chatted ? "💬 继续私聊" : "💬 点击私聊",
+      "rgba(26, 22, 18, 0.82)",
+      "#f5ecd8"
+    );
   }
 
-  const traitSuffix = ent.traits ? ` ${ent.traits.map((t) => VISUAL_TRAITS[t].icon).join("")}` : "";
   ctx.font = "700 12px -apple-system, 'PingFang SC', sans-serif";
   ctx.textAlign = "center";
   ctx.lineWidth = 3.2;
   ctx.strokeStyle = "rgba(12, 10, 8, 0.92)";
-  ctx.strokeText(`${ent.name}${traitSuffix}`, x, y + 22);
-  ctx.fillStyle = isMe ? "#fff8e7" : ent.cleared ? "#b7e4c7" : "#e8dfd1";
-  ctx.fillText(`${ent.name}${traitSuffix}`, x, y + 22);
+  ctx.strokeText(ent.name, x, y + 22);
+  ctx.fillStyle = ent.isMe ? "#ffe8a3" : "#f0e7d8";
+  ctx.fillText(ent.name, x, y + 22);
 
   if (ent.bubble) {
-    drawLabelPill(x, y - 122, ent.bubble, "rgba(244, 236, 218, 0.96)", "#1b1612");
+    drawLabelPill(x, y - 112, ent.bubble, "rgba(244, 236, 218, 0.95)", "#1b1612");
   }
-
   ctx.restore();
 }
 
-// ==================== 单手友好操控：点触快走 + 可选跟手摇杆 ====================
+// ==================== 触控串门与事件绑定 ====================
 
 function setupControls() {
   let pointerId = null;
@@ -2425,7 +1786,7 @@ function setupControls() {
   const maxR = 46;
 
   canvas.addEventListener("pointerdown", (e) => {
-    if (state.phase !== "playing") return;
+    if (state.phase !== "exploring") return;
     SFX.init();
     pointerId = e.pointerId;
     originX = e.clientX;
@@ -2435,21 +1796,20 @@ function setupControls() {
   });
 
   canvas.addEventListener("pointermove", (e) => {
-    if (e.pointerId !== pointerId || state.phase !== "playing") return;
+    if (e.pointerId !== pointerId || state.phase !== "exploring") return;
     const dx = e.clientX - originX;
     const dy = e.clientY - originY;
     const dist = Math.hypot(dx, dy);
     if (dist > 10) {
       if (!moved) {
         moved = true;
-        closeInterrogateDrawer();
+        closeExplorationSheets();
         const stick = $("floatingStick");
         const rect = $("phoneFrame").getBoundingClientRect();
         stick.style.left = `${originX - rect.left - 52}px`;
         stick.style.top = `${originY - rect.top - 52}px`;
         stick.classList.remove("hidden");
       }
-      if (state.player.hidingSpotId) state.player.hidingSpotId = null;
       const clamped = Math.min(dist, maxR);
       const nx = dx / dist;
       const ny = dy / dist;
@@ -2460,7 +1820,7 @@ function setupControls() {
 
   const release = (e) => {
     if (e.pointerId !== pointerId) return;
-    if (!moved && state.phase === "playing") {
+    if (!moved && state.phase === "exploring") {
       handleCanvasTap(e.clientX, e.clientY);
     }
     pointerId = null;
@@ -2471,27 +1831,6 @@ function setupControls() {
 
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
-
-  const keys = new Set();
-  const syncKeys = () => {
-    let kx = 0;
-    let ky = 0;
-    if (keys.has("KeyA") || keys.has("ArrowLeft")) kx -= 1;
-    if (keys.has("KeyD") || keys.has("ArrowRight")) kx += 1;
-    if (keys.has("KeyW") || keys.has("ArrowUp")) ky -= 1;
-    if (keys.has("KeyS") || keys.has("ArrowDown")) ky += 1;
-    const len = Math.hypot(kx, ky);
-    if (len > 0 && state.player.hidingSpotId) state.player.hidingSpotId = null;
-    state.joyVec = len > 0 ? { dx: kx / len, dy: ky / len, mag: 0.85 } : { dx: 0, dy: 0, mag: 0 };
-  };
-  window.addEventListener("keydown", (e) => {
-    if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
-    keys.add(e.code);
-    syncKeys();
-  });
-  window.addEventListener("keyup", (e) => {
-    if (keys.delete(e.code)) syncKeys();
-  });
 }
 
 function handleCanvasTap(clientX, clientY) {
@@ -2502,47 +1841,28 @@ function handleCanvasTap(clientX, clientY) {
   const wx = (clientX - rect.left) / camZoom + (state.cam.x - viewW / 2);
   const wy = (clientY - rect.top) / camZoom + (state.cam.y - viewH / 2);
 
-  closeInterrogateDrawer();
-  $("shoutDrawer").classList.add("hidden");
-  if (state.player.hidingSpotId) state.player.hidingSpotId = null;
+  closeExplorationSheets();
 
-  // 1. 神探点中嫌疑人：若已破防直接缉拿；若正在干私活直接抓现行；否则走过去当面诈话！
-  if (state.myRole === "detective") {
-    for (const npc of Object.values(state.npcs)) {
-      if (Math.hypot(wx - npc.wx, wy - (npc.wy - 44)) < 58) {
-        const actKind =
-          state.exposedKillerId === npc.id
-            ? "arrest_exposed"
-            : npc.shadyPropId || npc.sabotagingPropId
-            ? "catch_shady"
-            : "interrogate";
-        walkToTarget(npc.wx, npc.wy + 28, { kind: actKind, id: npc.id, name: npc.name });
-        return;
-      }
-    }
-
-    for (const sp of Object.values(HIDE_SPOTS)) {
-      if (Math.hypot(wx - sp.wx, wy - sp.wy) < 50) {
-        walkToTarget(sp.wx, sp.wy + 10, { kind: "hide", id: sp.id, name: sp.name, spot: sp });
-        return;
-      }
-    }
-  }
-
-  // 2. 点中未搜/未毁家具：直接走过去搜查或毁证
-  for (const prop of Object.values(WORLD_PROPS)) {
-    if (state.propStates[prop.id] === "intact" && Math.hypot(wx - prop.wx, wy - prop.wy) < 58) {
-      const actKind = state.myRole === "killer" ? "killer_burn" : "search_prop";
-      walkToTarget(prop.wx, prop.wy + 32, { kind: actKind, id: prop.id, name: prop.name, prop });
+  // 1. 点中其他剧本角色 -> 走过去 1v1 私聊
+  for (const npc of Object.values(state.npcs)) {
+    if (Math.hypot(wx - npc.wx, wy - (npc.wy - 48)) < 62) {
+      walkToTarget(npc.wx, npc.wy + 28, { kind: "chat_npc", id: npc.id, name: npc.name });
       return;
     }
   }
 
-  // 3. 点任意地面：轻快滑步自动走过去（0 搓屏负担！）
+  // 2. 点中现场勘查器皿 -> 走过去搜证 & 做自然语言现场行为
+  for (const sp of Object.values(SCENE_SPOTS)) {
+    if (Math.hypot(wx - sp.wx, wy - sp.wy) < 60) {
+      walkToTarget(sp.wx, sp.wy + 32, { kind: "inspect_spot", id: sp.id, name: sp.shortName });
+      return;
+    }
+  }
+
+  // 3. 点任意地面串门
   const destX = clamp(wx, 135, 2775);
   const destY = clamp(wy, 300, 920);
   state.tapRipple = { x: destX, y: destY, born: Date.now() };
-  state.disguiseAutopilot = false;
   state.player.pendingTarget = null;
   state.player.waypoints = buildWaypoints(state.player.wx, state.player.wy, destX, destY);
 }
@@ -2550,16 +1870,13 @@ function handleCanvasTap(clientX, clientY) {
 function walkToTarget(tx, ty, ctxAct) {
   SFX.playTap();
   state.tapRipple = { x: tx, y: ty, born: Date.now() };
-  state.disguiseAutopilot = false;
-  if (Math.hypot(state.player.wx - tx, state.player.wy - ty) <= 105) {
-    executeContextAction(ctxAct);
+  if (Math.hypot(state.player.wx - tx, state.player.wy - ty) <= 108) {
+    executeSocialAction(ctxAct);
     return;
   }
   state.player.pendingTarget = ctxAct;
   state.player.waypoints = buildWaypoints(state.player.wx, state.player.wy, tx, ty);
 }
-
-// ==================== 视口锁定与按钮事件绑定 ====================
 
 function setupMobileVisualViewportSync() {
   const syncViewport = () => {
@@ -2580,153 +1897,154 @@ function setupMobileVisualViewportSync() {
 }
 
 function bindEvents() {
-  $("btnSoloDetective").addEventListener("click", () => startSoloMatch("detective"));
-  $("btnSoloKiller").addEventListener("click", () => startSoloMatch("killer"));
-  $("btnEnterFromComic").addEventListener("click", () => {
-    SFX.playTap();
-    enterPlayingPhase();
+  // 封面五角色选择
+  document.querySelectorAll("#splashRolePicker .role-pick-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      SFX.playTap();
+      state.selectedSplashRole = chip.getAttribute("data-role") || "random";
+      document
+        .querySelectorAll("#splashRolePicker .role-pick-chip")
+        .forEach((c) => c.classList.toggle("active", c === chip));
+    });
   });
 
-  // 顶部三厅一键快走标签
+  $("btnStartSoloScript").addEventListener("click", () => startSoloJubensha());
+
+  // 剧本册弹窗
+  document.querySelectorAll(".dossier-tabs .d-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      SFX.playTap();
+      renderDossierCluesAndLogs();
+      switchDossierTab(btn.getAttribute("data-dtab"));
+    });
+  });
+
+  const closeOrStartFromDossier = () => {
+    SFX.playTap();
+    $("dossierModal").classList.add("hidden");
+    if (state.phase === "dossier_intro") {
+      state.phase = "exploring";
+      triggerComicCutIn(
+        state.myRoleId,
+        `第一幕 · 扮演【${ROLES[state.myRoleId].name}】`,
+        "自由串门私聊与搜证，用自然语言言行提升任务达成率！"
+      );
+    }
+  };
+  $("btnCloseDossier").addEventListener("click", closeOrStartFromDossier);
+  $("btnConfirmDossier").addEventListener("click", closeOrStartFromDossier);
+
+  $("btnOpenDossier").addEventListener("click", () => openDossierModal("script", false));
+  $("btnTaskDetailTap").addEventListener("click", () => openDossierModal("script", false));
+  $("btnQuickClues").addEventListener("click", () => openDossierModal("clues", false));
+  $("btnRtOpenDossier").addEventListener("click", () => openDossierModal("clues", false));
+
+  // 三厅一键串门
   document.querySelectorAll("#wingQuickTabs .wing-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (state.phase !== "playing") return;
-      const roomId = btn.getAttribute("data-room");
-      const z = WING_ZONES[roomId];
+      if (state.phase !== "exploring") return;
+      const z = WING_ZONES[btn.getAttribute("data-room")];
       if (!z) return;
       SFX.playTap();
-      closeInterrogateDrawer();
-      if (state.player.hidingSpotId) state.player.hidingSpotId = null;
-      state.disguiseAutopilot = false;
+      closeExplorationSheets();
       state.player.pendingTarget = null;
       state.player.waypoints = buildWaypoints(state.player.wx, state.player.wy, z.cx, z.cy + 15);
     });
   });
 
-  $("btnOpenPvpModal").addEventListener("click", () => {
-    SFX.playTap();
-    $("pvpLobbyModal").classList.remove("hidden");
-  });
-  $("btnClosePvpModal").addEventListener("click", () => $("pvpLobbyModal").classList.add("hidden"));
-  $("btnJoinPvpAuto").addEventListener("click", () => joinPvpRoom("auto"));
-  $("btnJoinPvpDetective").addEventListener("click", () => joinPvpRoom("detective"));
-  $("btnJoinPvpKiller").addEventListener("click", () => joinPvpRoom("killer"));
-
-  $("btnSoundToggle").addEventListener("click", () => {
-    SFX.init();
-    const en = SFX.toggle();
-    $("btnSoundToggle").innerHTML = iconSvg(en ? "sound_on" : "sound_off", 16);
+  // 右下主按钮
+  $("btnMainAction").addEventListener("click", () => {
+    if (state.phase !== "exploring") return;
+    const ctxAct = computeNearestSocialTarget();
+    if (ctxAct) executeSocialAction(ctxAct);
+    else openDossierModal("script", false);
   });
 
-  $("btnMainAction").addEventListener("click", handleMainActionTap);
-
-  $("btnSubAction").addEventListener("click", () => {
-    if (state.phase !== "playing") return;
-    if (state.myRole === "killer") {
-      SFX.playTap();
-      state.disguiseAutopilot = !state.disguiseAutopilot;
-      state.player.waypoints = [];
-      showFloatToast(
-        state.disguiseAutopilot ? "🎭 已开启伪装漫步（与另外3个干私活AI步态一致）" : "已切回手动操控",
-        "loot"
-      );
-      updateHud();
-    } else {
-      const spot = findClosestHideSpot(state.player.wx, state.player.wy, 110);
-      toggleWardrobeHide(spot);
-    }
+  // 私聊抽屉事件
+  $("btnClosePrivateChat").addEventListener("click", closeExplorationSheets);
+  $("btnSendPc").addEventListener("click", () => sendPrivateChatMessage($("pcInput").value));
+  $("pcInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") sendPrivateChatMessage($("pcInput").value);
   });
 
-  $("btnGadgetAction").addEventListener("click", () => {
-    if (state.phase !== "playing") return;
-    if (state.myRole === "killer") {
-      const nearCtx = computeNearestActionContext();
-      if (nearCtx?.kind === "killer_burn") plantKillerTrap(nearCtx.id);
-    } else {
-      useHeldGadget();
-    }
+  // 现场搜证与自由行为抽屉事件
+  $("btnCloseSceneInspect").addEventListener("click", closeExplorationSheets);
+  $("btnSendSiAction").addEventListener("click", () => submitSceneDokiAction($("siActionInput").value));
+  $("siActionInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") submitSceneDokiAction($("siActionInput").value);
   });
 
-  // 半屏当面诈话抽屉事件
-  $("btnCloseInterrogate").addEventListener("click", closeInterrogateDrawer);
-  $("btnSendBluff").addEventListener("click", () => submitBluffLine($("idBluffInput").value, false));
-  $("idBluffInput").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") submitBluffLine($("idBluffInput").value, false);
-  });
-  $("btnUseTeaInSheet").addEventListener("click", () =>
-    submitBluffLine($("idBluffInput").value || "喝口问心热茶，把你隐瞒的实情招出来！", true)
-  );
-  $("btnDirectArrest").addEventListener("click", () => {
-    if (state.activeInterrogateId) performDetectiveArrest(state.activeInterrogateId);
-  });
-
-  // 全场公开喝问抽屉事件
-  $("btnToggleShout").addEventListener("click", () => {
-    if (state.phase !== "playing") return;
-    SFX.playTap();
-    closeInterrogateDrawer();
-    renderShoutQuickChips();
-    $("shoutDrawer").classList.toggle("hidden");
-  });
-  $("btnCloseShout").addEventListener("click", () => $("shoutDrawer").classList.add("hidden"));
-  $("btnShoutSend").addEventListener("click", () => sendFieldShout($("shoutInput").value));
-  $("shoutInput").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") sendFieldShout($("shoutInput").value);
-  });
-
+  // 语音输入支持
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  $("btnInterrogateVoice").addEventListener("click", () => {
+  $("btnPcVoice").addEventListener("click", () => {
     SFX.playTap();
     if (!SpeechRec) {
-      const w = state.foundWhispers[state.foundWhispers.length - 1];
-      $("idBluffInput").value = w
-        ? `我已经查出【${w.keyword}】的秘密了，别装无辜了！`
-        : "隔壁已经把你今晚鬼鬼祟祟的事全供出来了！";
+      $("pcInput").value = "只要你跟我如实交代今晚 22:05 到 22:20 的行踪，我替你保密私事！";
       return;
     }
     const rec = new SpeechRec();
     rec.lang = "zh-CN";
     rec.onresult = (e) => {
       const t = e.results?.[0]?.[0]?.transcript || "";
-      if (t) submitBluffLine(t, false);
+      if (t) sendPrivateChatMessage(t);
     };
     rec.start();
   });
 
-  $("btnShoutVoice").addEventListener("click", () => {
+  $("btnSiVoice").addEventListener("click", () => {
     SFX.playTap();
     if (!SpeechRec) {
-      $("shoutInput").value =
-        state.myRole === "killer" ? "书房那边有动静，快去看看！" : "黑手套沾毒了，心虚的人在冒冷汗！";
+      $("siActionInput").value = "仔细检查底层暗格、水杯边缘与残留气味，看有无延时下毒痕迹";
       return;
     }
     const rec = new SpeechRec();
     rec.lang = "zh-CN";
     rec.onresult = (e) => {
       const t = e.results?.[0]?.[0]?.transcript || "";
-      if (t) sendFieldShout(t);
+      if (t) submitSceneDokiAction(t);
     };
     rec.start();
   });
 
+  // 幕末 AI 判定推进与圆桌公聊投票
+  $("btnSettleAct").addEventListener("click", triggerActSettlement);
+  $("btnContinueNextAct").addEventListener("click", confirmAdvanceToNextAct);
+
+  $("btnSendRt").addEventListener("click", sendRoundtablePublicSpeech);
+  $("rtInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") sendRoundtablePublicSpeech();
+  });
+  $("btnOpenVotePanel").addEventListener("click", openRoundtableVoteGrid);
+  $("btnCancelVotePanel").addEventListener("click", () => {
+    SFX.playTap();
+    $("rtVotePanel").classList.add("hidden");
+    $("rtSpeakBox").classList.remove("hidden");
+  });
+
+  // 多人同桌房间
+  $("btnOpenRoomModal").addEventListener("click", () => {
+    SFX.playTap();
+    $("roomLobbyModal").classList.remove("hidden");
+  });
+  $("btnCloseRoomModal").addEventListener("click", () => $("roomLobbyModal").classList.add("hidden"));
+  $("btnJoinMultiRoom").addEventListener("click", joinMultiplayerJubenshaRoom);
+
+  // 终局重开
   $("btnBackSplash").addEventListener("click", () => {
-    stopPvpSync();
-    hideAllModals();
+    stopRoomSync();
+    $("endingModal").classList.add("hidden");
     state.phase = "splash";
     $("splashOverlay").classList.remove("hidden");
   });
-
   $("btnPlayAgain").addEventListener("click", () => {
-    if (state.pvp.active) {
-      queuePvpAction({ type: "rematch" });
-      hideAllModals();
-      showFloatToast("正在与同房好友互换身份开新剧本…", "loot");
-    } else {
-      const nextRole = state.myRole === "detective" ? "killer" : "detective";
-      startSoloMatch(nextRole);
+    if (state.room.active) {
+      queueRoomAction({ type: "rematch" });
+      stopRoomSync();
     }
+    startSoloJubensha();
   });
 
+  // Gemini Key 配置
   $("btnOpenLlmConfig").addEventListener("click", () => {
     SFX.playTap();
     $("llmKeyInput").value = state.llmApiKey;
@@ -2736,8 +2054,14 @@ function bindEvents() {
   $("btnSaveLlmKey").addEventListener("click", () => {
     state.llmApiKey = $("llmKeyInput").value.trim();
     localStorage.setItem("doki_gemini_key", state.llmApiKey);
-    $("llmStatusNote").textContent = state.llmApiKey ? "✓ 已保存 Gemini API Key" : "已恢复内置剧本裁判";
+    $("llmStatusNote").textContent = state.llmApiKey ? "✓ 已保存 Gemini API Key" : "已恢复内置剧本导演";
     setTimeout(() => $("llmConfigModal").classList.add("hidden"), 700);
+  });
+
+  $("btnSoundToggle").addEventListener("click", () => {
+    SFX.init();
+    const en = SFX.toggle();
+    $("btnSoundToggle").innerHTML = iconSvg(en ? "sound_on" : "sound_off", 16);
   });
 }
 
@@ -2751,12 +2075,12 @@ function init() {
   setupMobileVisualViewportSync();
   preloadVisualAssets();
   buildManorArchitecturalCanvas();
-  initSuspectNpcs();
-  renderSuspectMatrix();
+  initManorCast("faning");
+  renderCastStrip();
   setupControls();
   bindEvents();
-  startAiLoop();
-  updateHud();
+  startPeacefulSalonAi();
+  updateJubenshaHud();
   requestAnimationFrame(gameLoop);
 }
 
